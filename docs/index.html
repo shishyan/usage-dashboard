@@ -54,6 +54,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         Overview
       </button>
+      <button class="tab" data-tab="gemini">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>
+        Gemini Usage
+      </button>
       <button class="tab" data-tab="google-ai">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
         Google AI &amp; Cloud
@@ -109,6 +113,47 @@
           <span id="readiness-pill" class="pill pill-green">Checking…</span>
         </div>
         <div id="readiness-alerts" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB: GEMINI USAGE (Metrics -> Charts -> Report) -->
+    <section class="tab-panel hidden" data-tab-panel="gemini">
+      <section class="kpi-grid" id="kpi-gemini"></section>
+
+      <div class="charts-grid">
+        <div class="panel chart-card accent-violet">
+          <div class="panel-header">
+            <div><h2>Gemini Model Catalog Breakdown</h2><p class="panel-sub">Available models by family (2.5, 2.0, Imagen/Veo, Embeddings)</p></div>
+            <button id="btn-byo-gemini" class="btn btn-sm btn-secondary">⟳ Live-Check Gemini Key</button>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-gemini-models"></canvas></div>
+        </div>
+        <div class="panel chart-card accent-teal">
+          <div class="panel-header">
+            <div><h2 id="gemini-usage-chart-title">Gemini Flagship Token Capacity</h2><p class="panel-sub" id="gemini-usage-chart-sub">Input context &amp; output token limits (or 7-day Cloud Monitoring requests)</p></div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-gemini-usage"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel accent-teal">
+        <div class="panel-header">
+          <div><h2>Gemini API Keys &amp; Telemetry Report</h2><p class="panel-sub">Live API key health, latency, and direct AI Studio / Cloud Console links</p></div>
+          <span id="gemini-summary-pill" class="pill">—</span>
+        </div>
+        <div id="gemini-keys-cards" class="card-grid"></div>
+      </div>
+
+      <div class="panel accent-green">
+        <div class="panel-header">
+          <div><h2>Flagship Gemini Models — Context &amp; Output Limits</h2><p class="panel-sub">Verified from <code>generativelanguage.googleapis.com/v1beta/models</code></p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gemini-models-table">
+            <thead><tr><th>Model</th><th>Family</th><th>Input Token Limit</th><th>Output Token Limit</th><th>Methods</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -271,6 +316,29 @@
       <div class="modal-actions">
         <button type="button" id="el-modal-cancel" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save &amp; Check</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal for BYO Gemini API Key -->
+  <dialog id="gemini-modal" class="modal">
+    <form method="dialog" class="modal-card" id="gemini-modal-form">
+      <h3>Live-Check Gemini API Key (Browser-Only)</h3>
+      <p class="modal-note">
+        Stored strictly in your browser's <code>localStorage</code> and queried directly against
+        <code>https://generativelanguage.googleapis.com/v1beta/models</code>. Never sent to GitHub.
+      </p>
+      <label>
+        Label
+        <input type="text" id="gemini-key-label" placeholder="e.g. Primary AI Studio Key" required />
+      </label>
+      <label>
+        Gemini API Key
+        <input type="password" id="gemini-key-value" placeholder="AIza..." required />
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="gemini-modal-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save &amp; Live-Check</button>
       </div>
     </form>
   </dialog>

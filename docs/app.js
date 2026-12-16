@@ -1,4 +1,5 @@
 const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
+const LOCAL_GEMINI_KEYS_STORAGE = "usage_dashboard_gemini_keys_v1";
 const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
 const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
 
@@ -96,6 +97,57 @@ function saveBrowserElKeys(list) {
   localStorage.setItem(LOCAL_EL_KEYS_STORAGE, JSON.stringify(list));
 }
 
+function getBrowserGeminiKeys() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_GEMINI_KEYS_STORAGE) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveBrowserGeminiKeys(list) {
+  localStorage.setItem(LOCAL_GEMINI_KEYS_STORAGE, JSON.stringify(list));
+}
+
+async function fetchGeminiLive(apiKey, label) {
+  const t0 = performance.now();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
+  const latencyMs = Math.round(performance.now() - t0);
+  const tail = `...${apiKey.slice(-4)}`;
+  if (!res.ok) {
+    return {
+      keyEntry: { label, key_tail: tail, status: "error", http_status: res.status, latency_ms: latencyMs, models_count: 0, browser_live: true },
+      models: [],
+    };
+  }
+  const d = await res.json();
+  const rawModels = d.models || [];
+  const categoryCounts = { gemini_2_5: 0, gemini_2_0: 0, imagen_veo: 0, embeddings: 0, other: 0 };
+  const models = rawModels.map((m) => {
+    const name = String(m.name || "").replace("models/", "");
+    const low = name.toLowerCase();
+    let cat = "other";
+    if (low.includes("gemini-2.5")) cat = "gemini_2_5";
+    else if (low.includes("gemini-2.0")) cat = "gemini_2_0";
+    else if (low.includes("imagen") || low.includes("veo")) cat = "imagen_veo";
+    else if (low.includes("embed")) cat = "embeddings";
+    categoryCounts[cat] += 1;
+    return {
+      name,
+      display_name: m.displayName || name,
+      category: cat,
+      input_token_limit: m.inputTokenLimit,
+      output_token_limit: m.outputTokenLimit,
+      methods: m.supportedGenerationMethods || [],
+    };
+  });
+  return {
+    keyEntry: { label, key_tail: tail, status: "ok", http_status: res.status, latency_ms: latencyMs, models_count: models.length, browser_live: true },
+    models,
+    categoryCounts,
+  };
+}
+
 async function fetchElevenLabsSub(apiKey, label) {
   const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", {
     headers: { "xi-api-key": apiKey },
@@ -166,6 +218,7 @@ const ICONS = {
   music: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
   mic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
   yt: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  sparkle: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>`,
 };
 
 function renderAllKPIs(data, elAccounts) {
@@ -184,14 +237,26 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs: Google Account Plan & Cloud Credits FIRST -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
+  // Overview KPIs: Gemini API -> Google Plan & Cloud -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
+  const gemModelsCount = gem.total_models || (gem.flagship_models || []).length || 0;
   renderKpiStrip("kpi-overview", [
-    { label: "1. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
-    { label: "2. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
-    { label: "3. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
-    { label: "4. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "5. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
-    { label: "6. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    { label: "1. Gemini API Usage", icon: ICONS.sparkle, value: gem.status === "ok" ? `${gemModelsCount || "Active"} models` : (gem.status || "—"), meta: gem.requests_24h != null ? `${fmtNum(gem.requests_24h)} reqs/24h · Key ${gem.key_tail || "—"}` : `Key ${gem.key_tail || "—"} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : "HTTP " + (gem.http_status || "—")}` },
+    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
+    { label: "3. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
+    { label: "4. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
+    { label: "5. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
+    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
+    { label: "7. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+  ]);
+
+  // Gemini Usage KPIs
+  const gemKeys = gem.keys || (gem.key_tail ? [{ label: "Primary (GEMINI_API_KEY)", key_tail: gem.key_tail, status: gem.status, http_status: gem.http_status, latency_ms: gem.latency_ms, models_count: gemModelsCount }] : []);
+  const okGemKeys = gemKeys.filter((k) => k.status === "ok").length;
+  renderKpiStrip("kpi-gemini", [
+    { label: "Gemini API Health", icon: ICONS.sparkle, value: String(gem.status || "unknown").toUpperCase(), meta: `${okGemKeys}/${gemKeys.length || 1} keys healthy · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
+    { label: "Available Models", icon: ICONS.sparkle, value: fmtNum(gemModelsCount), meta: `2.5: ${(gem.category_counts || {}).gemini_2_5 || 0} · 2.0: ${(gem.category_counts || {}).gemini_2_0 || 0} · Media: ${(gem.category_counts || {}).imagen_veo || 0}` },
+    { label: "24h API Requests", icon: ICONS.cloud, value: gem.requests_24h != null ? fmtNum(gem.requests_24h) : "AI Studio", meta: gem.errors_24h != null ? `${fmtNum(gem.errors_24h)} errors (Cloud Monitoring)` : "Open AI Studio Usage for billing/TPM" },
+    { label: "Max Context Window", icon: ICONS.cpu, value: (() => { const mx = Math.max(0, ...(gem.flagship_models || []).map((m) => Number(m.input_token_limit || 0))); return mx ? `${(mx / 1048576).toFixed(0)}M tokens` : "1M tokens"; })(), meta: `Key tail: ${gem.key_tail || "—"}` },
   ]);
 
   // Google AI & Cloud KPIs
@@ -454,7 +519,7 @@ function renderGoogleAI(data) {
 
   document.getElementById("google-infra-cards").innerHTML = [
     { title: "Google Drive (rclone gdrive:)", mild: "mild-green", status: drive.status, rows: [["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`], ["Free Space", fmtBytes(drive.free_bytes)], ["Trashed", fmtBytes(drive.trashed_bytes)]] },
-    { title: "Gemini API Key", mild: "mild-teal", status: gem.status, rows: [["Key Tail", gem.key_tail || "—"], ["HTTP Status", gem.http_status || "—"]] },
+    { title: "Gemini API Key", mild: "mild-teal", status: gem.status, rows: [["Key Tail", gem.key_tail || "—"], ["HTTP Status", gem.http_status || "—"], ["Models Available", fmtNum(gem.total_models || (gem.flagship_models || []).length || null)], ["Latency", gem.latency_ms != null ? `${gem.latency_ms} ms` : "—"]] },
   ]
     .map(
       (c) => `
@@ -464,6 +529,130 @@ function renderGoogleAI(data) {
       </div>`
     )
     .join("");
+}
+
+function renderGemini(data) {
+  const g = data.google || {};
+  const gem = g.gemini_api || {};
+  const cats = gem.category_counts || {};
+  const flagships = (gem.flagship_models || []).filter((m) => matchesQuery(`${m.name} ${m.display_name} ${m.category}`));
+  const links = gem.links || {
+    ai_studio_usage: "https://aistudio.google.com/app/usage",
+    ai_studio_keys: "https://aistudio.google.com/app/apikey",
+    cloud_metrics: "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics",
+    cloud_quotas: "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas",
+  };
+
+  const pill = document.getElementById("gemini-summary-pill");
+  if (pill) {
+    pill.className = `pill ${pillClass(gem.status)}`;
+    pill.textContent = `${gem.status || "unknown"} · ${fmtNum(gem.total_models || flagships.length)} models · ${gem.key_tail || "—"}`;
+  }
+
+  // Chart 1: Model Catalog Breakdown
+  const catValues = [
+    cats.gemini_2_5 || 0,
+    cats.gemini_2_0 || 0,
+    cats.imagen_veo || 0,
+    cats.embeddings || 0,
+    cats.other || 0,
+  ];
+  upsertChart("chart-gemini-models", {
+    type: "doughnut",
+    data: {
+      labels: ["Gemini 2.5", "Gemini 2.0", "Imagen & Veo", "Embeddings", "Other"],
+      datasets: [{ data: catValues.some((v) => v > 0) ? catValues : [1], backgroundColor: [VIOLET, TEAL, GREEN, "#0ea5e9", "#94a3b8"], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  });
+
+  // Chart 2: Daily Requests (if Cloud Monitoring available) else Flagship Token Capacity
+  const daily = gem.daily_requests || [];
+  const titleEl = document.getElementById("gemini-usage-chart-title");
+  const subEl = document.getElementById("gemini-usage-chart-sub");
+  if (daily.length > 0) {
+    if (titleEl) titleEl.textContent = "Gemini API Daily Requests (7 Days)";
+    if (subEl) subEl.textContent = `Cloud Monitoring telemetry (${gem.gcp_project || "GCP"})`;
+    upsertChart("chart-gemini-usage", {
+      type: "bar",
+      data: {
+        labels: daily.map((d) => d.date),
+        datasets: [
+          { label: "Requests", data: daily.map((d) => d.requests || 0), backgroundColor: TEAL },
+          { label: "Errors", data: daily.map((d) => d.errors || 0), backgroundColor: RED },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+  } else {
+    if (titleEl) titleEl.textContent = "Flagship Models — Token Capacity";
+    if (subEl) subEl.textContent = "Input context window (K tokens) & max output (K tokens)";
+    const chartModels = (gem.flagship_models || []).slice(0, 6);
+    upsertChart("chart-gemini-usage", {
+      type: "bar",
+      data: {
+        labels: chartModels.map((m) => m.name),
+        datasets: [
+          { label: "Input Limit (K)", data: chartModels.map((m) => Math.round((m.input_token_limit || 0) / 1024)), backgroundColor: VIOLET },
+          { label: "Output Limit (K)", data: chartModels.map((m) => Math.round((m.output_token_limit || 0) / 1024)), backgroundColor: GREEN },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { position: "bottom" } } },
+    });
+  }
+
+  // Cards: API Keys + Console Quick Links
+  const keys = gem.keys && gem.keys.length
+    ? gem.keys
+    : [{ label: "Primary (GEMINI_API_KEY)", env_var: "GEMINI_API_KEY", key_tail: gem.key_tail || "—", status: gem.status || "unknown", http_status: gem.http_status, latency_ms: gem.latency_ms, models_count: gem.total_models }];
+
+  const cardsHtml = [
+    ...keys
+      .filter((k) => matchesQuery(`${k.label} ${k.key_tail} ${k.status}`))
+      .map(
+        (k, i) => `
+      <div class="card ${i % 2 === 0 ? "mild-teal" : "mild-violet"}">
+        <div class="card-top">
+          <span class="card-title">${k.label}</span>
+          <span class="pill ${pillClass(k.status)}">${k.status}${k.browser_live ? " · live" : ""}</span>
+        </div>
+        <div class="kv"><span>Key Tail</span><strong><code>${k.key_tail || "—"}</code></strong></div>
+        <div class="kv"><span>HTTP / Latency</span><strong>${k.http_status || "—"} · ${k.latency_ms != null ? `${k.latency_ms} ms` : "—"}</strong></div>
+        <div class="kv"><span>Models Accessible</span><strong>${fmtNum(k.models_count)}</strong></div>
+      </div>`
+      ),
+    `<div class="card mild-green">
+      <div class="card-top">
+        <span class="card-title">Live Billing, Quotas &amp; Telemetry</span>
+        <span class="pill pill-ok">${gem.monitoring_source || "ai_studio"}</span>
+      </div>
+      <div class="kv"><span>AI Studio Usage &amp; Spend</span><strong><a href="${links.ai_studio_usage}" target="_blank" rel="noopener">Open Usage ↗</a></strong></div>
+      <div class="kv"><span>AI Studio API Keys</span><strong><a href="${links.ai_studio_keys}" target="_blank" rel="noopener">Manage Keys ↗</a></strong></div>
+      <div class="kv"><span>Cloud Console Metrics</span><strong><a href="${links.cloud_metrics}" target="_blank" rel="noopener">API Metrics ↗</a></strong></div>
+      <div class="kv"><span>Cloud Console Quotas</span><strong><a href="${links.cloud_quotas}" target="_blank" rel="noopener">RPM / TPM Quotas ↗</a></strong></div>
+    </div>`,
+  ].join("");
+  const keysWrap = document.getElementById("gemini-keys-cards");
+  if (keysWrap) keysWrap.innerHTML = cardsHtml;
+
+  // Table: Flagship Models
+  const tbody = document.querySelector("#gemini-models-table tbody");
+  if (tbody) {
+    tbody.innerHTML = flagships.length
+      ? flagships
+          .map(
+            (m) => `
+        <tr>
+          <td><code>${m.name}</code></td>
+          <td><span class="pill pill-teal">${m.category || "gemini"}</span></td>
+          <td><strong>${fmtNum(m.input_token_limit)}</strong></td>
+          <td><strong>${fmtNum(m.output_token_limit)}</strong></td>
+          <td class="muted">${(m.methods || []).slice(0, 3).join(", ") || "generateContent"}</td>
+        </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" class="muted">Click "Live-Check Gemini Key" or run <code>scripts/collect_usage.py</code> to populate live model limits.</td></tr>`;
+  }
 }
 
 function renderGflow(data) {
@@ -613,9 +802,42 @@ async function renderAll(data) {
     else elAccounts.push(ov);
   }
 
+  const browserGemKeys = getBrowserGeminiKeys();
+  if (browserGemKeys.length) {
+    const gem = { ...((data.google || {}).gemini_api || {}) };
+    const existingKeys = [...(gem.keys || [])];
+    for (const item of browserGemKeys) {
+      try {
+        const live = await fetchGeminiLive(item.key, item.label);
+        const idx = existingKeys.findIndex((k) => k.key_tail === live.keyEntry.key_tail);
+        if (idx >= 0) existingKeys[idx] = { ...existingKeys[idx], ...live.keyEntry };
+        else existingKeys.push(live.keyEntry);
+        if (live.keyEntry.status === "ok" && live.models.length) {
+          gem.status = "ok";
+          gem.http_status = live.keyEntry.http_status;
+          gem.latency_ms = live.keyEntry.latency_ms;
+          gem.total_models = live.models.length;
+          gem.category_counts = live.categoryCounts;
+          const order = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "text-embedding-004"];
+          const picked = [];
+          for (const fn of order) {
+            const m = live.models.find((x) => x.name === fn) || live.models.find((x) => x.name.startsWith(fn));
+            if (m && !picked.includes(m)) picked.push(m);
+          }
+          gem.flagship_models = picked.length ? picked : live.models.slice(0, 6);
+        }
+      } catch {
+        // ignore offline error
+      }
+    }
+    gem.keys = existingKeys;
+    data = { ...data, google: { ...(data.google || {}), gemini_api: gem } };
+  }
+
   renderAllKPIs(data, elAccounts);
   renderCharts(data, elAccounts);
   renderReadinessAlerts(data);
+  renderGemini(data);
   renderGoogleAI(data);
   renderGflow(data);
   renderFlowMusic(data);
@@ -691,6 +913,29 @@ document.getElementById("el-modal-form").addEventListener("submit", async (e) =>
   document.getElementById("el-key-value").value = "";
   if (currentData) await renderAll(currentData);
   showAlert(`Saved "${label}" to browser localStorage and fetched live ElevenLabs status.`);
+});
+
+document.getElementById("btn-byo-gemini").addEventListener("click", () => {
+  document.getElementById("gemini-modal").showModal();
+});
+
+document.getElementById("gemini-modal-cancel").addEventListener("click", () => {
+  document.getElementById("gemini-modal").close();
+});
+
+document.getElementById("gemini-modal-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const label = document.getElementById("gemini-key-label").value.trim();
+  const key = document.getElementById("gemini-key-value").value.trim();
+  if (!label || !key) return;
+  const list = getBrowserGeminiKeys().filter((x) => x.key !== key);
+  list.push({ label, key });
+  saveBrowserGeminiKeys(list);
+  document.getElementById("gemini-modal").close();
+  document.getElementById("gemini-key-label").value = "";
+  document.getElementById("gemini-key-value").value = "";
+  if (currentData) await renderAll(currentData);
+  showAlert(`Saved "${label}" to browser localStorage and fetched live Gemini models & latency.`);
 });
 
 loadInitial();

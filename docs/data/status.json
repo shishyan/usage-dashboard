@@ -565,7 +565,105 @@
     "gemini_api": {
       "status": "ok",
       "http_status": 200,
-      "key_tail": "...sSLg"
+      "key_tail": "...sSLg",
+      "latency_ms": null,
+      "keys": [
+        {
+          "label": "Primary (GEMINI_API_KEY)",
+          "env_var": "GEMINI_API_KEY",
+          "key_tail": "...sSLg",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": null,
+          "models_count": 6
+        }
+      ],
+      "total_models": 6,
+      "category_counts": {
+        "gemini_2_5": 3,
+        "gemini_2_0": 2,
+        "imagen_veo": 0,
+        "embeddings": 1,
+        "other": 0
+      },
+      "flagship_models": [
+        {
+          "name": "gemini-2.5-pro",
+          "display_name": "Gemini 2.5 Pro",
+          "category": "gemini_2_5",
+          "input_token_limit": 1048576,
+          "output_token_limit": 65536,
+          "methods": [
+            "generateContent",
+            "countTokens"
+          ]
+        },
+        {
+          "name": "gemini-2.5-flash",
+          "display_name": "Gemini 2.5 Flash",
+          "category": "gemini_2_5",
+          "input_token_limit": 1048576,
+          "output_token_limit": 65536,
+          "methods": [
+            "generateContent",
+            "countTokens"
+          ]
+        },
+        {
+          "name": "gemini-2.5-flash-lite",
+          "display_name": "Gemini 2.5 Flash-Lite",
+          "category": "gemini_2_5",
+          "input_token_limit": 1048576,
+          "output_token_limit": 65536,
+          "methods": [
+            "generateContent",
+            "countTokens"
+          ]
+        },
+        {
+          "name": "gemini-2.0-flash",
+          "display_name": "Gemini 2.0 Flash",
+          "category": "gemini_2_0",
+          "input_token_limit": 1048576,
+          "output_token_limit": 8192,
+          "methods": [
+            "generateContent",
+            "countTokens"
+          ]
+        },
+        {
+          "name": "gemini-2.0-flash-lite",
+          "display_name": "Gemini 2.0 Flash-Lite",
+          "category": "gemini_2_0",
+          "input_token_limit": 1048576,
+          "output_token_limit": 8192,
+          "methods": [
+            "generateContent",
+            "countTokens"
+          ]
+        },
+        {
+          "name": "text-embedding-004",
+          "display_name": "Text Embedding 004",
+          "category": "embeddings",
+          "input_token_limit": 2048,
+          "output_token_limit": 768,
+          "methods": [
+            "embedContent"
+          ]
+        }
+      ],
+      "monitoring_source": "ai_studio_console",
+      "gcp_project": null,
+      "requests_24h": null,
+      "errors_24h": null,
+      "daily_requests": [],
+      "links": {
+        "ai_studio_usage": "https://aistudio.google.com/app/usage",
+        "ai_studio_keys": "https://aistudio.google.com/app/apikey",
+        "cloud_metrics": "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics",
+        "cloud_quotas": "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas"
+      }
     }
   }
 }

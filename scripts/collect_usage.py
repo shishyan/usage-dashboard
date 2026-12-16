@@ -456,6 +456,215 @@ def collect_colab_usage() -> dict[str, Any]:
     }
 
 
+def collect_gemini_usage(env: dict[str, str], cloud_projects: list[dict[str, Any]]) -> dict[str, Any]:
+    """Collect Gemini API key health, latency, model catalog, limits, and optional Cloud Monitoring metrics."""
+    import time
+
+    key_candidates = [
+        ("Primary (GEMINI_API_KEY)", "GEMINI_API_KEY", env.get("GEMINI_API_KEY", "").strip()),
+        ("Fallback (GEMINI_API_KEY_FALLBACK)", "GEMINI_API_KEY_FALLBACK", env.get("GEMINI_API_KEY_FALLBACK", "").strip()),
+        ("Google API (GOOGLE_API_KEY)", "GOOGLE_API_KEY", env.get("GOOGLE_API_KEY", "").strip()),
+    ]
+    seen: set[str] = set()
+    keys_report: list[dict[str, Any]] = []
+    catalog_models: list[dict[str, Any]] = []
+    category_counts: dict[str, int] = {
+        "gemini_2_5": 0,
+        "gemini_2_0": 0,
+        "imagen_veo": 0,
+        "embeddings": 0,
+        "other": 0,
+    }
+    primary_status = "unconfigured"
+    primary_http = None
+    primary_tail = None
+    primary_latency_ms = None
+
+    for label, env_var, key in key_candidates:
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        tail = f"...{key[-4:]}" if len(key) >= 4 else "****"
+        entry: dict[str, Any] = {
+            "label": label,
+            "env_var": env_var,
+            "key_tail": tail,
+            "status": "unknown",
+            "http_status": None,
+            "latency_ms": None,
+            "models_count": 0,
+        }
+        t0 = time.perf_counter()
+        try:
+            r = requests.get(
+                f"https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key={key}",
+                timeout=12,
+            )
+            latency_ms = round((time.perf_counter() - t0) * 1000)
+            entry["http_status"] = r.status_code
+            entry["latency_ms"] = latency_ms
+            if r.ok:
+                entry["status"] = "ok"
+                models_raw = r.json().get("models", [])
+                entry["models_count"] = len(models_raw)
+                if not catalog_models:
+                    for m in models_raw:
+                        name = str(m.get("name", "")).replace("models/", "")
+                        low = name.lower()
+                        if "gemini-2.5" in low:
+                            cat = "gemini_2_5"
+                        elif "gemini-2.0" in low:
+                            cat = "gemini_2_0"
+                        elif "imagen" in low or "veo" in low:
+                            cat = "imagen_veo"
+                        elif "embed" in low:
+                            cat = "embeddings"
+                        else:
+                            cat = "other"
+                        category_counts[cat] += 1
+                        catalog_models.append(
+                            {
+                                "name": name,
+                                "display_name": m.get("displayName") or name,
+                                "category": cat,
+                                "input_token_limit": m.get("inputTokenLimit"),
+                                "output_token_limit": m.get("outputTokenLimit"),
+                                "methods": m.get("supportedGenerationMethods") or [],
+                            }
+                        )
+            else:
+                entry["status"] = "error"
+                entry["error"] = f"HTTP {r.status_code}"
+        except Exception as exc:
+            entry["status"] = "error"
+            entry["latency_ms"] = round((time.perf_counter() - t0) * 1000)
+            entry["error"] = str(exc)[:150]
+
+        if primary_tail is None:
+            primary_status = entry["status"]
+            primary_http = entry["http_status"]
+            primary_tail = tail
+            primary_latency_ms = entry["latency_ms"]
+        keys_report.append(entry)
+
+    # Pick flagship models for the dashboard table
+    flagship_order = [
+        "gemini-2.5-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+        "text-embedding-004",
+    ]
+    by_name = {m["name"]: m for m in catalog_models}
+    flagship_models: list[dict[str, Any]] = []
+    for fname in flagship_order:
+        if fname in by_name:
+            flagship_models.append(by_name[fname])
+        else:
+            # match prefix if preview/dated variant exists
+            matched = next((m for m in catalog_models if m["name"].startswith(fname)), None)
+            if matched and matched not in flagship_models:
+                flagship_models.append(matched)
+    if not flagship_models and catalog_models:
+        flagship_models = catalog_models[:6]
+
+    # Optional Cloud Monitoring 7-day request count for generativelanguage.googleapis.com
+    daily_requests: list[dict[str, Any]] = []
+    requests_24h = None
+    errors_24h = None
+    monitoring_source = "ai_studio_console"
+    gcp_project = env.get("GCP_PROJECT_ID") or env.get("GOOGLE_CLOUD_PROJECT") or (
+        cloud_projects[0]["project_id"] if cloud_projects else None
+    )
+    if gcp_project:
+        try:
+            tok_proc = subprocess.run(
+                ["gcloud", "auth", "application-default", "print-access-token"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            access_token = tok_proc.stdout.strip() if tok_proc.returncode == 0 else ""
+            if access_token:
+                now_utc = dt.datetime.now(dt.timezone.utc)
+                start_utc = now_utc - dt.timedelta(days=7)
+                m_url = f"https://monitoring.googleapis.com/v3/projects/{gcp_project}/timeSeries"
+                params = {
+                    "filter": 'metric.type="serviceruntime.googleapis.com/api/request_count" AND resource.labels.service="generativelanguage.googleapis.com"',
+                    "interval.startTime": start_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "interval.endTime": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "aggregation.alignmentPeriod": "86400s",
+                    "aggregation.perSeriesAligner": "ALIGN_SUM",
+                    "aggregation.crossSeriesReducer": "REDUCE_SUM",
+                    "aggregation.groupByFields": "metric.labels.response_code_class",
+                }
+                mr = requests.get(
+                    m_url,
+                    headers={"Authorization": f"Bearer {access_token}"},
+                    params=params,
+                    timeout=12,
+                )
+                if mr.ok:
+                    ts_list = mr.json().get("timeSeries", [])
+                    day_buckets: dict[str, dict[str, int]] = {}
+                    for ts in ts_list:
+                        code_cls = (ts.get("metric", {}).get("labels") or {}).get("response_code_class", "2xx")
+                        for pt in ts.get("points", []):
+                            day_str = str(pt.get("interval", {}).get("endTime", ""))[:10]
+                            val = int(pt.get("value", {}).get("int64Value") or 0)
+                            if not day_str:
+                                continue
+                            b = day_buckets.setdefault(day_str, {"requests": 0, "errors": 0})
+                            b["requests"] += val
+                            if code_cls not in ("2xx", "3xx"):
+                                b["errors"] += val
+                    if day_buckets:
+                        monitoring_source = "cloud_monitoring"
+                        for d_str in sorted(day_buckets.keys()):
+                            daily_requests.append(
+                                {
+                                    "date": d_str,
+                                    "requests": day_buckets[d_str]["requests"],
+                                    "errors": day_buckets[d_str]["errors"],
+                                }
+                            )
+                        requests_24h = daily_requests[-1]["requests"]
+                        errors_24h = daily_requests[-1]["errors"]
+        except Exception:
+            pass
+
+    return {
+        "status": primary_status,
+        "http_status": primary_http,
+        "key_tail": primary_tail,
+        "latency_ms": primary_latency_ms,
+        "keys": keys_report,
+        "total_models": len(catalog_models),
+        "category_counts": category_counts,
+        "flagship_models": flagship_models,
+        "monitoring_source": monitoring_source,
+        "gcp_project": gcp_project,
+        "requests_24h": requests_24h,
+        "errors_24h": errors_24h,
+        "daily_requests": daily_requests,
+        "links": {
+            "ai_studio_usage": "https://aistudio.google.com/app/usage",
+            "ai_studio_keys": "https://aistudio.google.com/app/apikey",
+            "cloud_metrics": (
+                f"https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics?project={gcp_project}"
+                if gcp_project
+                else "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics"
+            ),
+            "cloud_quotas": (
+                f"https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas?project={gcp_project}"
+                if gcp_project
+                else "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas"
+            ),
+        },
+    }
+
+
 def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False) -> dict[str, Any]:
     creds_dir = GKD_REPO / "data" / "credentials"
     projects_dir = creds_dir / "projects"
@@ -613,21 +822,7 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
     except Exception as exc:
         drive_info = {"status": "error", "error": str(exc)[:180]}
 
-    gemini_info: dict[str, Any] = {"status": "unconfigured"}
-    gem_key = env.get("GEMINI_API_KEY", "").strip()
-    if gem_key:
-        try:
-            r = requests.get(
-                f"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key={gem_key}",
-                timeout=10,
-            )
-            gemini_info = {
-                "status": "ok" if r.ok else "error",
-                "http_status": r.status_code,
-                "key_tail": f"...{gem_key[-4:]}",
-            }
-        except Exception as exc:
-            gemini_info = {"status": "error", "error": str(exc)[:150], "key_tail": f"...{gem_key[-4:]}"}
+    gemini_info = collect_gemini_usage(env, projects)
 
     return {
         "cloud_projects": projects,
