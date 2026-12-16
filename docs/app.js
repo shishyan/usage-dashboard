@@ -343,7 +343,7 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs: Gemini AI Credits -> Google Plan & Cloud -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
+  // Overview KPIs: Gemini AI Credits -> Google Plan & Cloud -> Colab -> Flow -> Suno -> ElevenLabs -> YouTube
   const wsGemAccts = getWorkspaceGeminiAccounts(data);
   const totalGemCredits = wsGemAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
   const totalGemQuota = wsGemAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
@@ -353,13 +353,13 @@ function renderAllKPIs(data, elAccounts) {
   const freeCount = wsGemAccts.filter((a) => a.plan === "Free").length;
 
   renderKpiStrip("kpi-overview", [
-    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
-    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
-    { label: "3. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
-    { label: "4. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
-    { label: "5. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
-    { label: "7. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, theme: "theme-violet", value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
+    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, theme: "theme-sky", value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
+    { label: "3. Colab GPU Credits", icon: ICONS.cpu, theme: "theme-teal", value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
+    { label: "4. Google Flow (Video)", icon: ICONS.flow, theme: "theme-rose", value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active · Video & Media` },
+    { label: "5. Suno Music", icon: ICONS.music, theme: "theme-amber", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
+    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, theme: "theme-green", value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
+    { label: "7. YouTube Network", icon: ICONS.yt, theme: "theme-red", value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
   ]);
 
   // Gemini Usage KPIs
@@ -385,12 +385,12 @@ function renderAllKPIs(data, elAccounts) {
     { label: "Profiles Needing Auth", icon: ICONS.flow, value: `${(gf.count || 0) - okProfiles}`, meta: "Click Fix Auth in report below" },
   ]);
 
-  // Flow Music & Suno KPIs
+  // Suno KPIs (separate tab)
   const sunoAccts = fm.suno_accounts || [];
-  renderKpiStrip("kpi-flow-music", [
-    { label: "Suno Accounts", icon: ICONS.music, value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
-    { label: "Flow Music Pool", icon: ICONS.music, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles} active Flow profiles` },
-    { label: "Suno Catalog & Stems", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "All 4 ready" : "Incomplete"}` },
+  renderKpiStrip("kpi-suno", [
+    { label: "Suno Accounts", icon: ICONS.music, theme: "theme-amber", value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
+    { label: "Suno Cached Tracks", icon: ICONS.music, theme: "theme-violet", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `${fmtNum((fm.suno_catalog || {}).lyrics_cached)} lyrics files cached` },
+    { label: "4-Stem Studio WAVs", icon: ICONS.music, theme: "theme-green", value: (fm.studio_music_stems || {}).all_present ? "All 4 Ready" : "Incomplete", meta: "Intro · Interlude · Background · Outro" },
   ]);
 
   // ElevenLabs KPIs
@@ -488,11 +488,11 @@ function renderCharts(data, elAccounts) {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
-  upsertChart("chart-music-tab", {
+  upsertChart("chart-suno-tab", {
     type: "bar",
     data: {
-      labels: ["Suno Meta Tracks", "Flow Credits", "Studio WAV Stems"],
-      datasets: [{ label: "Count", data: [(fm.suno_catalog || {}).metadata_cached || 0, (data.gflow || {}).total_credits || 0, 4], backgroundColor: [VIOLET, TEAL, GREEN] }],
+      labels: ["Suno Meta Tracks", "Suno Lyrics Cached", "Studio WAV Stems"],
+      datasets: [{ label: "Count", data: [(fm.suno_catalog || {}).metadata_cached || 0, (fm.suno_catalog || {}).lyrics_cached || 0, 4], backgroundColor: ["#f59e0b", VIOLET, GREEN] }],
     },
     options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { display: false } } },
   });
@@ -832,27 +832,48 @@ function renderFlowMusic(data) {
   const sunoCat = fm.suno_catalog || {};
   const stems = fm.studio_music_stems || {};
 
-  const cards = [
+  // Merged into Google Flow tab: Flow Media & Audio Pool
+  const flowMediaCards = [
+    { title: "Google Flow Video, Image & Music Pool", mild: "mild-green", status: pool.active_profiles > 0 ? "ok" : "warn", rows: [["Shared Flow Credits", fmtNum(pool.shared_credits)], ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`], ["Primary Use", "Video & Image Generation (gflow-headless)"]] },
+    { title: "gflow Audio SFX Bridge", mild: "mild-teal", status: "ok", rows: [["CLI Command", "gflow audio generate"], ["Provider", "ElevenLabs Sound Effects"], ["ElevenLabs Pool", `${fmtNum(sfx.elevenlabs_remaining_chars)} chars`]] },
+  ];
+  const flowMediaEl = document.getElementById("flow-media-cards");
+  if (flowMediaEl) {
+    flowMediaEl.innerHTML = flowMediaCards
+      .map(
+        (c) => `
+      <div class="card ${c.mild}">
+        <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
+        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
+      </div>`
+      )
+      .join("");
+  }
+
+  // Separate Suno tab
+  const sunoCards = [
     ...sunoAccts.map((s, i) => ({
       title: `Suno ${s.handle}`,
       mild: i % 2 === 0 ? "mild-violet" : "mild-teal",
       status: s.status,
       rows: [["Google Account", s.email], ["Credits Left", s.credits_left != null ? fmtNum(s.credits_left) : "—"], ["Plan", s.plan || "—"], ["Status Note", s.note || "—"]],
     })),
-    { title: "Google Flow Music & Audio", mild: "mild-green", status: pool.active_profiles > 0 ? "ok" : "warn", rows: [["Shared Flow Credits", fmtNum(pool.shared_credits)], ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`], ["gflow audio SFX", `${fmtNum(sfx.elevenlabs_remaining_chars)} EL chars`]] },
-    { title: "Suno Catalog & 4-Stem WAVs", mild: "mild-teal", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
+    { title: "Suno Catalog & 4-Stem Studio WAVs", mild: "mild-green", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
   ];
 
-  document.getElementById("flow-music-cards").innerHTML = cards
-    .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
-    .map(
-      (c) => `
+  const sunoEl = document.getElementById("suno-cards");
+  if (sunoEl) {
+    sunoEl.innerHTML = sunoCards
+      .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
+      .map(
+        (c) => `
       <div class="card ${c.mild}">
         <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
         ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
       </div>`
-    )
-    .join("");
+      )
+      .join("");
+  }
 }
 
 function renderElevenLabs(data, elAccounts) {
