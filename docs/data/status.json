@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-17 04:06:49 IST",
-  "generated_at_utc": "2026-12-16T22:36:49Z",
+  "generated_at_ist": "2026-12-17 05:06:49 IST",
+  "generated_at_utc": "2026-12-16T23:36:49Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "gurukuladesam",
@@ -151,7 +151,7 @@
         "authenticated": true,
         "credits": 50,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 04:05:18 IST",
+        "credits_synced_ist": "2026-12-17 05:05:16 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -199,7 +199,7 @@
         "authenticated": true,
         "credits": 36,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 04:06:46 IST",
+        "credits_synced_ist": "2026-12-17 05:06:45 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -433,7 +433,7 @@
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T21:02:47.680233Z",
+        "expiry": "2026-12-16T23:45:02.376320Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -447,7 +447,7 @@
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T21:02:46.064664Z",
+        "expiry": "2026-12-16T23:45:01.695108Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -496,7 +496,7 @@
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T23:10:01.913648Z",
+        "expiry": "2026-12-17T00:10:01.851075Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -532,10 +532,10 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1459628678593,
-      "free_bytes": 20355946783647,
-      "trashed_bytes": 9785244797,
-      "used_pct": 6.64
+      "used_bytes": 1461900935880,
+      "free_bytes": 20353674526360,
+      "trashed_bytes": 9785244991,
+      "used_pct": 6.65
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
@@ -622,7 +622,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 388,
+      "latency_ms": 400,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -687,7 +687,7 @@
           "monthly_credits": 1000,
           "remaining_credits": 50,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 04:05:18 IST",
+          "credits_synced_ist": "2026-12-17 05:05:16 IST",
           "used_credits": 950,
           "used_pct": 95.0,
           "authenticated": true,
@@ -834,7 +834,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 36,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 04:06:46 IST",
+          "credits_synced_ist": "2026-12-17 05:06:45 IST",
           "used_credits": 24964,
           "used_pct": 99.9,
           "authenticated": true,
@@ -1013,7 +1013,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 388,
+          "latency_ms": 400,
           "models_count": 73
         }
       ],
