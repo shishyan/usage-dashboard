@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 23:52:08 IST",
-  "generated_at_utc": "2026-12-16T18:22:08Z",
+  "generated_at_ist": "2026-12-17 00:02:08 IST",
+  "generated_at_utc": "2026-12-16T18:32:08Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "nagaraj957",
@@ -420,8 +420,8 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1452654442980,
-      "free_bytes": 20362921019260,
+      "used_bytes": 1452654455523,
+      "free_bytes": 20362921006717,
       "trashed_bytes": 9785244416,
       "used_pct": 6.61
     },
@@ -510,7 +510,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 193,
+      "latency_ms": 204,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -525,11 +525,6 @@
         "veo_accounts_ready": 0,
         "veo_accounts_exhausted": 2,
         "daily_7d": [
-          {
-            "date": "2026-12-10",
-            "images": 0,
-            "videos": 0
-          },
           {
             "date": "2026-12-11",
             "images": 163,
@@ -559,6 +554,11 @@
             "date": "2026-12-16",
             "images": 14,
             "videos": 3
+          },
+          {
+            "date": "2026-12-17",
+            "images": 0,
+            "videos": 0
           }
         ]
       },
@@ -887,7 +887,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 193,
+          "latency_ms": 204,
           "models_count": 71
         }
       ],
