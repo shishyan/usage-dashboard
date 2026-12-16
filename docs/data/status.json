@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 18:36:36 IST",
-  "generated_at_utc": "2026-12-16T13:06:36Z",
+  "generated_at_ist": "2026-12-16 18:42:12 IST",
+  "generated_at_utc": "2026-12-16T13:12:12Z",
   "elevenlabs": {
     "accounts": [
       {
@@ -12,10 +12,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 241814,
+        "used_chars": 242394,
         "limit_chars": 600026,
-        "remaining_chars": 358212,
-        "used_pct": 40.3,
+        "remaining_chars": 357632,
+        "used_pct": 40.4,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -48,9 +48,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 363035,
+    "total_used_chars": 363615,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 358217,
+    "total_remaining_chars": 357637,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -91,94 +91,24 @@
     }
   },
   "gflow": {
-    "status": "partial",
-    "total_credits": 10156,
-    "count": 5,
-    "profiles": [
-      {
-        "profile": "gurukuladesam",
-        "email": "gurukuladesam@gmail.com",
-        "is_default": false,
-        "authenticated": true,
-        "credits": 5,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "ok",
-        "error": null,
-        "error_type": null
-      },
-      {
-        "profile": "nagaraj957",
-        "email": "nagaraj957@gmail.com",
-        "is_default": false,
-        "authenticated": true,
-        "credits": 51,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "ok",
-        "error": null,
-        "error_type": null
-      },
-      {
-        "profile": "sashanaga",
-        "email": "sashanaga@gmail.com",
-        "is_default": true,
-        "authenticated": true,
-        "credits": 50,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "ok",
-        "error": null,
-        "error_type": null
-      },
-      {
-        "profile": "shishyan",
-        "email": "shishyan@gmail.com",
-        "is_default": false,
-        "authenticated": true,
-        "credits": 10050,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "ok",
-        "error": null,
-        "error_type": null
-      },
-      {
-        "profile": "influenzian",
-        "email": "influenzian@gmail.com",
-        "is_default": false,
-        "authenticated": false,
-        "credits": null,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "not_linked",
-        "error": "Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile influenzian",
-        "error_type": "NotConfigured"
-      }
-    ]
+    "status": "error",
+    "total_credits": 0,
+    "count": 0,
+    "profiles": [],
+    "error": "Command '['gflow-headless', 'credits', 'list', '--json']' timed out after 120 seconds"
   },
   "flow_music": {
     "google_flow_audio_pool": {
       "provider": "Google Flow (flow.google.com)",
-      "shared_credits": 10156,
-      "active_profiles": 4,
-      "total_profiles": 5,
+      "shared_credits": 0,
+      "active_profiles": 0,
+      "total_profiles": 0,
       "note": "Google Flow Music & Sound share the Flow account credit pool."
     },
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 358217
+      "elevenlabs_remaining_chars": 357637
     },
     "suno_accounts": [
       {
@@ -405,7 +335,7 @@
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T13:10:01.819926Z",
+        "expiry": "2026-12-16T14:10:02.108220Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -441,26 +371,18 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1415846717786,
-      "free_bytes": 20399728744454,
+      "used_bytes": 1417025135990,
+      "free_bytes": 20398550326250,
       "trashed_bytes": 9781975629,
       "used_pct": 6.44
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
-      "compute_units_balance": 674.86,
-      "usage_rate_per_hr": 1.32,
-      "est_hours_remaining": 511.3,
-      "active_assignments": 1,
-      "active_sessions": [
-        {
-          "alias": "paasam_render_gpu",
-          "endpoint": "gpu-t4-s-ass1a0-3m7jxz6yy093e",
-          "hardware": "T4",
-          "shape": "Standard",
-          "variant": "GPU"
-        }
-      ],
+      "compute_units_balance": null,
+      "usage_rate_per_hr": null,
+      "est_hours_remaining": null,
+      "active_assignments": 0,
+      "active_sessions": [],
       "accounts": [
         {
           "name": "gurukuladesam",
@@ -477,10 +399,10 @@
           "email": "shishyan@gmail.com",
           "role": "Primary Personal / GitHub / Drive",
           "colab_configured": true,
-          "compute_units": 674.86,
-          "usage_rate_per_hr": 1.32,
-          "active_gpus": 1,
-          "status": "active"
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "ready"
         },
         {
           "name": "sashanaga",
@@ -533,13 +455,13 @@
           "status": "not_linked_to_cli"
         }
       ],
-      "status": "active"
+      "status": "idle"
     },
     "gemini_api": {
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 242,
+      "latency_ms": 334,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -563,11 +485,11 @@
           "price_inr": 1950,
           "antigravity_reset": "5h rolling",
           "monthly_credits": 1000,
-          "remaining_credits": 5,
-          "used_credits": 995,
-          "used_pct": 99.5,
-          "authenticated": true,
-          "status": "ok",
+          "remaining_credits": null,
+          "used_credits": null,
+          "used_pct": null,
+          "authenticated": false,
+          "status": "not_linked",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -599,11 +521,11 @@
           "price_inr": 6500,
           "antigravity_reset": "5h rolling",
           "monthly_credits": 25000,
-          "remaining_credits": 10050,
-          "used_credits": 14950,
-          "used_pct": 59.8,
-          "authenticated": true,
-          "status": "ok",
+          "remaining_credits": null,
+          "used_credits": null,
+          "used_pct": null,
+          "authenticated": false,
+          "status": "not_linked",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -635,11 +557,11 @@
           "price_inr": 1950,
           "antigravity_reset": "5h rolling",
           "monthly_credits": 1000,
-          "remaining_credits": 50,
-          "used_credits": 950,
-          "used_pct": 95.0,
-          "authenticated": true,
-          "status": "ok",
+          "remaining_credits": null,
+          "used_credits": null,
+          "used_pct": null,
+          "authenticated": false,
+          "status": "not_linked",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -671,11 +593,11 @@
           "price_inr": 6500,
           "antigravity_reset": "5h rolling",
           "monthly_credits": 25000,
-          "remaining_credits": 51,
-          "used_credits": 24949,
-          "used_pct": 99.8,
-          "authenticated": true,
-          "status": "ok",
+          "remaining_credits": null,
+          "used_credits": null,
+          "used_pct": null,
+          "authenticated": false,
+          "status": "not_linked",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -814,7 +736,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 242,
+          "latency_ms": 334,
           "models_count": 71
         }
       ],
