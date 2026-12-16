@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 19:22:13 IST",
-  "generated_at_utc": "2026-12-16T13:52:13Z",
+  "generated_at_ist": "2026-12-16 19:32:16 IST",
+  "generated_at_utc": "2026-12-16T14:02:16Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "nagaraj957",
@@ -321,7 +321,7 @@
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T13:53:57.714382Z",
+        "expiry": "2026-12-16T14:54:23.343338Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -335,7 +335,7 @@
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T13:53:56.870822Z",
+        "expiry": "2026-12-16T14:54:22.303614Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -420,10 +420,10 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1435612024916,
-      "free_bytes": 20379963437324,
-      "trashed_bytes": 9781975629,
-      "used_pct": 6.53
+      "used_bytes": 1439729491045,
+      "free_bytes": 20375845971195,
+      "trashed_bytes": 9781975816,
+      "used_pct": 6.55
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
@@ -510,16 +510,16 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 500,
+      "latency_ms": 335,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
         "week_id": "2026-W51",
-        "total_gflow_images_7d": 589,
+        "total_gflow_images_7d": 590,
         "total_gflow_videos_7d": 43,
-        "total_gflow_ops_7d": 882,
-        "total_gflow_ops_24h": 283,
-        "total_gflow_ops_5h": 17,
+        "total_gflow_ops_7d": 884,
+        "total_gflow_ops_24h": 285,
+        "total_gflow_ops_5h": 19,
         "total_veo_weekly_used": 22,
         "total_veo_weekly_limit": 95,
         "veo_accounts_ready": 0,
@@ -557,7 +557,7 @@
           },
           {
             "date": "2026-12-16",
-            "images": 13,
+            "images": 14,
             "videos": 0
           }
         ]
@@ -584,11 +584,11 @@
             "weekly_credit_budget": 250,
             "gflow_images_7d": 245,
             "gflow_videos_7d": 14,
-            "gflow_ops_7d": 311,
-            "gflow_ops_24h": 133,
-            "gflow_ops_5h": 1,
+            "gflow_ops_7d": 312,
+            "gflow_ops_24h": 134,
+            "gflow_ops_5h": 2,
             "gflow_succeeded_7d": 259,
-            "gflow_failed_7d": 52,
+            "gflow_failed_7d": 53,
             "models_7d": {
               "Nano3": 103,
               "Nano-Pro": 33,
@@ -598,7 +598,7 @@
               "Veo-3.1-Lite": 12
             },
             "chrome_profile_dir": "Profile 7",
-            "last_active_ist": "2026-12-16 05:35 IST",
+            "last_active_ist": "2026-12-16 19:22 IST",
             "veo_weekly_used": 16,
             "veo_weekly_limit": 20,
             "veo_weekly_remaining": 4,
@@ -723,15 +723,15 @@
           "weekly": {
             "week_id": "2026-W51",
             "weekly_credit_budget": 6250,
-            "gflow_images_7d": 168,
+            "gflow_images_7d": 169,
             "gflow_videos_7d": 18,
-            "gflow_ops_7d": 272,
-            "gflow_ops_24h": 42,
-            "gflow_ops_5h": 8,
-            "gflow_succeeded_7d": 186,
+            "gflow_ops_7d": 273,
+            "gflow_ops_24h": 43,
+            "gflow_ops_5h": 9,
+            "gflow_succeeded_7d": 187,
             "gflow_failed_7d": 86,
             "models_7d": {
-              "Nano-Pro": 34,
+              "Nano-Pro": 35,
               "Nano3": 53,
               "HARBOR_SEAL": 1,
               "Nano2": 34,
@@ -739,7 +739,7 @@
               "Veo-3.1-Lite": 11
             },
             "chrome_profile_dir": "Default",
-            "last_active_ist": "2026-12-16 19:20 IST",
+            "last_active_ist": "2026-12-16 19:23 IST",
             "veo_weekly_used": 0,
             "veo_weekly_limit": 20,
             "veo_weekly_remaining": 20,
@@ -887,7 +887,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 500,
+          "latency_ms": 335,
           "models_count": 71
         }
       ],
