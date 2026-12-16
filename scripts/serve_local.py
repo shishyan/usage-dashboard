@@ -18,12 +18,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from collect_usage import CHROME_PROFILE_MAP, DEFAULT_OUT, GKD_REPO, KNOWN_GOOGLE_ACCOUNTS, collect_agent_routing, collect_all
+from collect_usage import (
+    CHROME_PROFILE_MAP,
+    DEFAULT_OUT,
+    GKD_REPO,
+    KNOWN_GOOGLE_ACCOUNTS,
+    _load_gflow_cache,
+    _parse_first_json_dict,
+    _save_gflow_cache,
+    collect_agent_routing,
+    collect_all,
+    now_ist_iso,
+)
 
+import mimetypes
 import threading
 import time
 
 GKD_TOOLS = GKD_REPO / "tools"
+DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+GFLOW_BIN = "/home/shishyan/.local/bin/gflow"
+GFLOW_HEADLESS_BIN = "/home/shishyan/.local/bin/gflow-headless"
 VENV_PYTHON = "/home/shishyan/GuruKulaDesam_Local/.venv/bin/python"
 COLAB_BIN = "/home/shishyan/GuruKulaDesam_Local/.venv/bin/colab"
 REFRESH_INTERVAL_SEC = 3600
@@ -33,6 +48,7 @@ ACCOUNT_EMAILS = {a["name"].lower(): a["email"] for a in KNOWN_GOOGLE_ACCOUNTS}
 
 _CACHE_LOCK = threading.Lock()
 _COLLECT_LOCK = threading.Lock()
+_ACTIVE_AUTH_PROCS: dict[str, subprocess.Popen[bytes]] = {}
 _LATEST_PAYLOAD: dict[str, object] | None = None
 _LAST_REFRESH_TS = 0.0
 
@@ -41,9 +57,12 @@ def enrich_desktop_env() -> dict[str, str]:
     """Attach active desktop X11/Wayland/D-Bus vars so browser auth windows appear visibly on :0."""
     env = os.environ.copy()
     env["GFLOW_CLI_UPDATE_CHECK"] = "0"
+    local_bin = str(Path.home() / ".local" / "bin")
+    if local_bin not in env.get("PATH", "").split(":"):
+        env["PATH"] = f"{local_bin}:{env.get('PATH', '/usr/local/bin:/usr/bin:/bin')}"
     uid = str(os.getuid())
     keys = ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR")
-    for proc_name in ("gnome-shell", "Xwayland", "Xorg", "chrome"):
+    for proc_name in ("gnome-shell", "Xwayland", "Xorg"):
         try:
             res = subprocess.run(["pgrep", "-u", uid, "-x", proc_name], capture_output=True, text=True, timeout=4)
             for pid in (res.stdout or "").split():
@@ -267,30 +286,117 @@ def _save_weekly_override(body: dict[str, object]) -> dict[str, object]:
     return {"ok": True, "account": acct, "override": entry, "status": payload}
 
 
+def _refresh_single_gflow_profile(target: str) -> None:
+    """After interactive `gflow auth login` finishes, read that single profile's live credits in ~3s and patch cache."""
+    global _LATEST_PAYLOAD
+    env = os.environ.copy()
+    env["GFLOW_CLI_UPDATE_CHECK"] = "0"
+    env["GFLOW_CLI_LEASE_WAIT_SECONDS"] = "15"
+    env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+    try:
+        proc = subprocess.run(
+            [GFLOW_HEADLESS_BIN, "credits", "user", "--profile", target, "--json"],
+            capture_output=True,
+            text=True,
+            timeout=45,
+            env=env,
+        )
+        parsed = _parse_first_json_dict((proc.stdout or "").strip())
+    except Exception:
+        parsed = None
+
+    if not (parsed and parsed.get("authenticated") and parsed.get("credits") is not None):
+        return
+
+    new_credits = int(parsed["credits"])
+    now_label = now_ist_iso()
+    gcache = _load_gflow_cache()
+    gcache[target.lower()] = {
+        "credits": new_credits,
+        "email": parsed.get("email") or ACCOUNT_EMAILS.get(target.lower()),
+        "synced_at_ist": now_label,
+    }
+    _save_gflow_cache(gcache)
+
+    with _CACHE_LOCK:
+        payload = json.loads(json.dumps(_LATEST_PAYLOAD or {}))
+    for p in (payload.get("gflow") or {}).get("profiles") or []:
+        if isinstance(p, dict) and str(p.get("profile") or "").lower() == target.lower():
+            p["authenticated"] = True
+            p["credits"] = new_credits
+            p["credits_cached"] = False
+            p["credits_synced_ist"] = now_label
+            p["status"] = "ok"
+            p["error"] = None
+            p["error_type"] = None
+    if isinstance(payload.get("gflow"), dict):
+        payload["gflow"]["total_credits"] = sum(
+            int(p["credits"]) for p in (payload["gflow"].get("profiles") or []) if isinstance(p.get("credits"), (int, float))
+        )
+    gem = (payload.get("google") or {}).get("gemini_api") or {}
+    for acct in gem.get("workspace_accounts") or []:
+        if isinstance(acct, dict) and str(acct.get("name") or "").lower() == target.lower():
+            monthly = int(acct.get("monthly_credits") or 100)
+            used = max(0, monthly - new_credits)
+            acct["remaining_credits"] = new_credits
+            acct["credits_cached"] = False
+            acct["credits_synced_ist"] = now_label
+            acct["used_credits"] = used
+            acct["used_pct"] = round((used / monthly) * 100, 1) if monthly > 0 else None
+            acct["authenticated"] = True
+            acct["status"] = "ok"
+    payload["generated_at_ist"] = now_label
+    payload["agent_routing"] = collect_agent_routing(
+        payload.get("elevenlabs") or {},
+        payload.get("gflow") or {},
+        payload.get("google") or {},
+    )
+    with _CACHE_LOCK:
+        _LATEST_PAYLOAD = payload
+    try:
+        DEFAULT_OUT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def run_fix(fix_type: str, target: str) -> dict[str, object]:
     env = enrich_desktop_env()
 
     if fix_type == "gflow":
-        proc = subprocess.run(
-            ["gflow-headless", "auth", "renew", "--profile", target],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=env,
-        )
-        out = (proc.stdout + "\n" + proc.stderr).strip()
-        if proc.returncode == 0 and "renewed" in out.lower():
-            _refresh_cache(refresh_gflow=False, probe_youtube=False)
-            return {"ok": True, "action": "renewed", "message": f"Headlessly renewed Visual CLI profile '{target}'."}
+        existing_proc = _ACTIVE_AUTH_PROCS.get(target)
+        if existing_proc is not None and existing_proc.poll() is None:
+            return {
+                "ok": True,
+                "action": "browser_login",
+                "message": f"Chrome sign-in window for '{target}' is already open on your desktop! Finish Flow login there.",
+            }
 
-        cmd = ["gflow", "auth", "login", "--browser", "chrome", "--profile", target]
-        if target.lower() in ACCOUNT_EMAILS:
-            cmd.extend(["--account", ACCOUNT_EMAILS[target.lower()]])
-        subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        email = ACCOUNT_EMAILS.get(target.lower())
+        cmd = [GFLOW_BIN, "auth", "login", "--browser", "chrome", "--profile", target]
+        if email:
+            cmd.extend(["--account", email])
+        log_path = Path(f"/tmp/gflow_auth_{target}.log")
+        log_fh = log_path.open("wb")
+        proc = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=log_fh, stderr=subprocess.STDOUT, start_new_session=True)
+        _ACTIVE_AUTH_PROCS[target] = proc
+
+        def _watch_login() -> None:
+            try:
+                rc = proc.wait(timeout=630)
+            except Exception:
+                rc = -1
+            finally:
+                log_fh.close()
+                _ACTIVE_AUTH_PROCS.pop(target, None)
+            if rc == 0:
+                _refresh_single_gflow_profile(target)
+
+        threading.Thread(target=_watch_login, daemon=True).start()
+        acct_hint = f" ({email})" if email else ""
         return {
             "ok": True,
             "action": "browser_login",
-            "message": f"Opened visible Chrome auth (`{' '.join(cmd)}`). Sign in, close Chrome, then click Refresh Now.",
+            "message": f"Opened Chrome on your desktop for '{target}'{acct_hint}. Sign in until the Flow prompt page loads — Chrome will auto-close and update this row automatically!",
         }
 
     if fix_type == "gemini_web":
@@ -358,14 +464,27 @@ def run_fix(fix_type: str, target: str) -> dict[str, object]:
 
 
 class StatusHandler(BaseHTTPRequestHandler):
-    def _send_cors(self, status: int = 200, content_type: str = "application/json") -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.end_headers()
+    def log_message(self, format: str, *args: object) -> None:
+        super().log_message(format, *args)
+
+    def _safe_write(self, data: bytes) -> None:
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _send_cors(self, status: int = 200, content_type: str = "application/json") -> bool:
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.end_headers()
+            return True
+        except (BrokenPipeError, ConnectionResetError):
+            return False
 
     def do_OPTIONS(self) -> None:
         self._send_cors(204)
@@ -373,8 +492,16 @@ class StatusHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         if parsed.path != "/api/status":
-            self._send_cors(404)
-            self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
+            rel = "index.html" if parsed.path in ("", "/") else parsed.path.lstrip("/")
+            candidate = (DOCS_DIR / rel).resolve()
+            if DOCS_DIR.resolve() in candidate.parents or candidate == (DOCS_DIR / "index.html").resolve():
+                if candidate.is_file():
+                    ctype = mimetypes.guess_type(str(candidate))[0] or "application/octet-stream"
+                    if self._send_cors(200, f"{ctype}; charset=utf-8" if ctype.startswith(("text/", "application/javascript", "application/json")) else ctype):
+                        self._safe_write(candidate.read_bytes())
+                    return
+            if self._send_cors(404):
+                self._safe_write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
 
         qs = parse_qs(parsed.query)
@@ -389,11 +516,11 @@ class StatusHandler(BaseHTTPRequestHandler):
                 payload = cached
             else:
                 payload = _refresh_cache(refresh_gflow=refresh_gflow, probe_youtube=probe_youtube)
-            self._send_cors(200)
-            self.wfile.write(json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8"))
+            if self._send_cors(200):
+                self._safe_write(json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8"))
         except Exception as exc:
-            self._send_cors(500)
-            self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
+            if self._send_cors(500):
+                self._safe_write(json.dumps({"error": str(exc)}).encode("utf-8"))
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
@@ -402,42 +529,42 @@ class StatusHandler(BaseHTTPRequestHandler):
         try:
             body = json.loads(raw.decode("utf-8"))
         except Exception as exc:
-            self._send_cors(400)
-            self.wfile.write(json.dumps({"ok": False, "message": f"Invalid JSON: {exc}"}).encode("utf-8"))
+            if self._send_cors(400):
+                self._safe_write(json.dumps({"ok": False, "message": f"Invalid JSON: {exc}"}).encode("utf-8"))
             return
 
         if parsed.path == "/api/switch":
             try:
                 result = _handle_switch(body)
-                self._send_cors(200 if result.get("ok") else 400)
-                self.wfile.write(json.dumps(result).encode("utf-8"))
+                if self._send_cors(200 if result.get("ok") else 400):
+                    self._safe_write(json.dumps(result).encode("utf-8"))
             except Exception as exc:
-                self._send_cors(500)
-                self.wfile.write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
+                if self._send_cors(500):
+                    self._safe_write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
             return
 
         if parsed.path == "/api/weekly-override":
             try:
                 result = _save_weekly_override(body)
-                self._send_cors(200 if result.get("ok") else 400)
-                self.wfile.write(json.dumps(result).encode("utf-8"))
+                if self._send_cors(200 if result.get("ok") else 400):
+                    self._safe_write(json.dumps(result).encode("utf-8"))
             except Exception as exc:
-                self._send_cors(500)
-                self.wfile.write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
+                if self._send_cors(500):
+                    self._safe_write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
             return
 
         if parsed.path != "/api/fix":
-            self._send_cors(404)
-            self.wfile.write(json.dumps({"error": "Not found"}).encode("utf-8"))
+            if self._send_cors(404):
+                self._safe_write(json.dumps({"error": "Not found"}).encode("utf-8"))
             return
 
         try:
             result = run_fix(str(body.get("type") or ""), str(body.get("target") or ""))
-            self._send_cors(200 if result.get("ok") else 400)
-            self.wfile.write(json.dumps(result).encode("utf-8"))
+            if self._send_cors(200 if result.get("ok") else 400):
+                self._safe_write(json.dumps(result).encode("utf-8"))
         except Exception as exc:
-            self._send_cors(500)
-            self.wfile.write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
+            if self._send_cors(500):
+                self._safe_write(json.dumps({"ok": False, "message": str(exc)}).encode("utf-8"))
 
 
 def main() -> None:

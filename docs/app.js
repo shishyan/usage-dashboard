@@ -78,12 +78,42 @@ function showAlert(msg, timeoutMs = 6000) {
   if (timeoutMs > 0) setTimeout(() => el.classList.add("hidden"), timeoutMs);
 }
 
+let authWatchTimer = null;
+
+function watchAccountReauth(targetName) {
+  if (authWatchTimer) clearInterval(authWatchTimer);
+  let ticks = 0;
+  authWatchTimer = setInterval(async () => {
+    ticks += 1;
+    if (ticks > 36) {
+      clearInterval(authWatchTimer);
+      authWatchTimer = null;
+      return;
+    }
+    try {
+      const r = await fetch(`${LOCAL_BRIDGE_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const ws = ((d.google || {}).gemini_api || {}).workspace_accounts || [];
+      const acct = ws.find((a) => String(a.name || "").toLowerCase() === String(targetName || "").toLowerCase());
+      if (acct && acct.authenticated) {
+        clearInterval(authWatchTimer);
+        authWatchTimer = null;
+        await renderAll(d);
+        showAlert(`✅ '${targetName}' re-authenticated! Live balance: ${fmtNum(acct.remaining_credits)} credits.`, 10000);
+      }
+    } catch {
+      // ignore transient poll error
+    }
+  }, 5000);
+}
+
 async function triggerFix(type, target, fallbackCmd) {
   if (type === "elevenlabs") {
     document.getElementById("el-modal").showModal();
     return;
   }
-  showAlert(`Triggering auth/fix for ${type}:${target}…`, 0);
+  showAlert(`Opening desktop auth for ${target}…`, 0);
   try {
     const res = await fetch(`${LOCAL_BRIDGE_BASE}/api/fix`, {
       method: "POST",
@@ -91,15 +121,17 @@ async function triggerFix(type, target, fallbackCmd) {
       body: JSON.stringify({ type, target }),
     });
     const d = await res.json();
-    showAlert(d.message || "Fix triggered.", 8000);
-    if (d.ok && d.action === "renewed") {
-      const sRes = await fetch(`${LOCAL_BRIDGE_URL}?probe_youtube=1`);
+    showAlert(d.message || "Auth window opened.", 15000);
+    if (d.ok && d.action === "browser_login") {
+      watchAccountReauth(target);
+    } else if (d.ok && d.action === "renewed") {
+      const sRes = await fetch(`${LOCAL_BRIDGE_URL}?t=${Date.now()}`);
       if (sRes.ok) await renderAll(await sRes.json());
     }
   } catch {
     showAlert(
-      `Local bridge not running. Start it with: python3 scripts/serve_local.py — or run directly: ${fallbackCmd}`,
-      10000
+      `Browser blocked loopback or bridge offline — click "Allow" on Chrome's Local Network prompt (or open http://127.0.0.1:8787/ directly), or run: ${fallbackCmd}`,
+      14000
     );
   }
 }
