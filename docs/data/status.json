@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 11:59:45 IST",
-  "generated_at_utc": "2026-12-16T06:29:45Z",
+  "generated_at_ist": "2026-12-16 12:22:56 IST",
+  "generated_at_utc": "2026-12-16T06:52:56Z",
   "elevenlabs": {
     "accounts": [
       {
@@ -12,10 +12,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 226739,
+        "used_chars": 230431,
         "limit_chars": 600026,
-        "remaining_chars": 373287,
-        "used_pct": 37.8,
+        "remaining_chars": 369595,
+        "used_pct": 38.4,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -48,9 +48,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 347960,
+    "total_used_chars": 351652,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 373292,
+    "total_remaining_chars": 369600,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -91,7 +91,7 @@
     }
   },
   "gflow": {
-    "status": "partial",
+    "status": "ok",
     "total_credits": 56,
     "count": 5,
     "profiles": [
@@ -141,15 +141,15 @@
         "profile": "shishyan",
         "email": "shishyan@gmail.com",
         "is_default": false,
-        "authenticated": false,
-        "credits": null,
+        "authenticated": true,
+        "credits": 0,
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
         "sku": null,
-        "status": "error",
-        "error": "Google Flow web app error",
-        "error_type": "FlowAppError"
+        "status": "ok",
+        "error": null,
+        "error_type": null
       },
       {
         "profile": "influenzian",
@@ -171,14 +171,14 @@
     "google_flow_audio_pool": {
       "provider": "Google Flow (flow.google.com)",
       "shared_credits": 56,
-      "active_profiles": 3,
+      "active_profiles": 4,
       "total_profiles": 5,
       "note": "Google Flow Music & Sound share the Flow account credit pool."
     },
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 373292
+      "elevenlabs_remaining_chars": 369600
     },
     "suno_accounts": [
       {
@@ -221,6 +221,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-05 04:10:33",
+        "next_reset_ist": "2026-12-16 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=472322435541"
       },
@@ -231,6 +232,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
+        "next_reset_ist": "2026-12-16 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=623794382117"
       },
@@ -241,6 +243,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-08 04:06:55",
+        "next_reset_ist": "2026-12-16 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=839236964216"
       },
@@ -251,6 +254,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
+        "next_reset_ist": "2026-12-16 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=942198183044"
       }
@@ -386,7 +390,7 @@
         "expiry": "2026-12-02T04:56:08.988783Z",
         "scopes_count": 1,
         "status": "error",
-        "error": "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant', 'error_description': 'Token has been expired or revoked.'})"
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
       },
       {
         "name": "token_gurukuladesam_472322435541",
@@ -464,29 +468,23 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1349437951312,
-      "free_bytes": 20466176776827,
+      "used_bytes": 1349438061744,
+      "free_bytes": 20466137400496,
       "trashed_bytes": 9781975435,
       "used_pct": 6.14
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
-      "compute_units_balance": 685.33,
-      "usage_rate_per_hr": 3.49,
-      "active_assignments": 2,
+      "compute_units_balance": 684.37,
+      "usage_rate_per_hr": 2.17,
+      "est_hours_remaining": 315.4,
+      "active_assignments": 1,
       "active_sessions": [
         {
           "alias": "?",
-          "endpoint": "gpu-t4-hm-use1c0-3cy0r2mmdeojp",
+          "endpoint": "gpu-t4-hm-ass1a0-2j2bint2d703c",
           "hardware": "T4",
           "shape": "High-RAM",
-          "variant": "GPU"
-        },
-        {
-          "alias": "ef5f08",
-          "endpoint": "gpu-t4-s-use1c0-w9yewj1ahfuw",
-          "hardware": "T4",
-          "shape": "Standard",
           "variant": "GPU"
         }
       ],
@@ -506,9 +504,9 @@
           "email": "shishyan@gmail.com",
           "role": "Primary Personal / GitHub / Drive",
           "colab_configured": true,
-          "compute_units": 685.33,
-          "usage_rate_per_hr": 3.49,
-          "active_gpus": 2,
+          "compute_units": 684.37,
+          "usage_rate_per_hr": 2.17,
+          "active_gpus": 1,
           "status": "active"
         },
         {

@@ -184,14 +184,14 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs
+  // Overview KPIs: Google Account Plan & Cloud Credits FIRST -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
   renderKpiStrip("kpi-overview", [
-    { label: "1. Google AI & Colab", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr) · Gemini ${gem.status}` },
-    { label: "Cloud Console Quota", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT API units/day` },
-    { label: "2. Google Flow", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
-    { label: "3. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "4. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `${fmtNum(el.total_used_chars)} used` },
-    { label: "5. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    { label: "1. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
+    { label: "2. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
+    { label: "3. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
+    { label: "4. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
+    { label: "5. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
+    { label: "6. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
   ]);
 
   // Google AI & Cloud KPIs
@@ -445,7 +445,7 @@ function renderGoogleAI(data) {
       <tr>
         <td><code>${p.project_id}</code></td>
         <td>${p.client_type || "installed"}</td>
-        <td>${fmtNum(p.daily_quota_units)} / day</td>
+        <td>${fmtNum(p.daily_quota_units)} / day (resets ${p.next_reset_ist || "12:30 IST"})</td>
         <td><span class="pill ${pillClass(p.status)}">${p.status}</span></td>
         <td><a href="${p.console_url}" target="_blank" rel="noopener">Quotas ↗</a></td>
       </tr>`

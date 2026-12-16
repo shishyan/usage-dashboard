@@ -57,6 +57,14 @@ KNOWN_GOOGLE_ACCOUNTS = [
 ]
 
 
+def next_youtube_quota_reset_ist() -> str:
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    reset_utc = now_utc.replace(hour=7, minute=0, second=0, microsecond=0)
+    if now_utc >= reset_utc:
+        reset_utc += dt.timedelta(days=1)
+    return reset_utc.astimezone(IST).strftime("%Y-%m-%d %H:%M IST")
+
+
 def now_ist_iso() -> str:
     return dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
 
@@ -435,10 +443,12 @@ def collect_colab_usage() -> dict[str, Any]:
             }
         )
 
+    est_hours = round(balance / usage_rate, 1) if (balance and usage_rate and usage_rate > 0) else None
     return {
         "primary_account": adc_email,
         "compute_units_balance": balance,
         "usage_rate_per_hr": usage_rate,
+        "est_hours_remaining": est_hours,
         "active_assignments": active_assignments,
         "active_sessions": active_sessions,
         "accounts": accounts,
@@ -491,6 +501,7 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
                     "daily_quota_units": 10000,
                     "is_exhausted": is_exhausted,
                     "exhausted_at": exhausted_at_str,
+                    "next_reset_ist": next_youtube_quota_reset_ist(),
                     "status": "exhausted" if is_exhausted else "available",
                     "console_url": f"https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project={pid}",
                 }
