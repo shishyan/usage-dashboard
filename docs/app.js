@@ -132,6 +132,94 @@ function setGeminiPlanOverride(accountName, plan) {
 }
 window.setGeminiPlanOverride = setGeminiPlanOverride;
 
+const LOCAL_AGY_USAGE_STORAGE = "usage_dashboard_agy_usage_v1";
+
+function getAgyUsageOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_AGY_USAGE_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function formatResetFromTs(tsMs) {
+  if (!tsMs || tsMs <= Date.now()) return null;
+  const diffMin = Math.ceil((tsMs - Date.now()) / 60000);
+  const hrs = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  if (hrs >= 24) return `Resets in ${Math.floor(hrs / 24)}d ${hrs % 24}h`;
+  return `Resets in ${hrs}h ${mins}m`;
+}
+
+function renderRingSvg(pct) {
+  const r = 8.5;
+  const c = 2 * Math.PI * r;
+  const val = pct == null ? 0 : Math.max(0, Math.min(100, Number(pct)));
+  const offset = c * (1 - val / 100);
+  const stroke = pct == null ? "#cbd5e1" : val <= 15 ? "#e11d48" : val <= 40 ? "#d97706" : "#16a34a";
+  return `<svg class="ring-svg" viewBox="0 0 22 22"><circle class="ring-bg" cx="11" cy="11" r="${r}"/><circle class="ring-fg" cx="11" cy="11" r="${r}" stroke="${stroke}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/></svg>`;
+}
+
+function renderAgyRow(label, pct, resetText) {
+  const cls = pct == null ? "pct-muted" : pct <= 15 ? "pct-low" : pct <= 40 ? "pct-warn" : "pct-good";
+  const pctStr = pct == null ? "— left" : `${pct}% left`;
+  return `
+    <div class="agy-row">
+      <div class="agy-row-left">
+        <span class="agy-row-label">${label}</span>
+        ${resetText ? `<span class="agy-row-reset">${resetText}</span>` : ""}
+      </div>
+      <div class="agy-row-right">
+        <span class="agy-pct ${cls}">${pctStr}</span>
+        ${renderRingSvg(pct)}
+      </div>
+    </div>`;
+}
+
+function openAgyModal(accountName, email) {
+  const ov = getAgyUsageOverrides()[accountName] || {};
+  document.getElementById("agy-modal-title").textContent = `Antigravity Usage — ${accountName} (${email})`;
+  document.getElementById("agy-acct-name").value = accountName;
+  document.getElementById("agy-gem-w-pct").value = ov.gem_weekly_pct ?? "";
+  document.getElementById("agy-gem-w-hrs").value = ov.gem_weekly_reset_ms ? Math.max(0, ((ov.gem_weekly_reset_ms - Date.now()) / 3600000)).toFixed(1) : "";
+  document.getElementById("agy-gem-5-pct").value = ov.gem_5h_pct ?? "";
+  document.getElementById("agy-gem-5-hrs").value = ov.gem_5h_reset_ms ? Math.max(0, ((ov.gem_5h_reset_ms - Date.now()) / 3600000)).toFixed(1) : "";
+  document.getElementById("agy-cg-w-pct").value = ov.cg_weekly_pct ?? "";
+  document.getElementById("agy-cg-5-pct").value = ov.cg_5h_pct ?? "";
+  document.getElementById("agy-modal").showModal();
+}
+window.openAgyModal = openAgyModal;
+
+function renderAgyCardsHtml(accounts) {
+  const overrides = getAgyUsageOverrides();
+  return accounts
+    .map((a) => {
+      const src = { ...(a.antigravity_usage || {}), ...(overrides[a.name] || {}) };
+      const gemWReset = formatResetFromTs(src.gem_weekly_reset_ms) || src.gem_weekly_reset_text || "Weekly window";
+      const gem5Reset = formatResetFromTs(src.gem_5h_reset_ms) || src.gem_5h_reset_text || (a.plan === "Free" ? "Weekly plan" : "5h rolling window");
+      return `
+      <div class="agy-card">
+        <div class="agy-card-head">
+          <div>
+            <span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span>
+            <div class="agy-row-reset">${a.email} · ${a.remaining_credits != null ? `${fmtNum(a.remaining_credits)} Flow cr` : "Not linked"}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill ${a.plan_badge}">${a.plan_label}</span>
+            <button class="btn btn-sm btn-secondary" style="padding:3px 7px;" title="Update live Antigravity % left" onclick="openAgyModal('${a.name}','${a.email}')">✎</button>
+          </div>
+        </div>
+        <div class="agy-sec-title">Gemini Models</div>
+        ${renderAgyRow("Weekly limit", src.gem_weekly_pct ?? null, gemWReset)}
+        ${renderAgyRow("5h limit", src.gem_5h_pct ?? null, gem5Reset)}
+        <div class="agy-sec-title">Claude and GPT models</div>
+        ${renderAgyRow("Weekly limit", src.cg_weekly_pct ?? null, null)}
+        ${renderAgyRow("5h limit", src.cg_5h_pct ?? null, null)}
+      </div>`;
+    })
+    .join("");
+}
+
 function getAgyTimers() {
   try {
     return JSON.parse(localStorage.getItem(LOCAL_AGY_TIMERS_STORAGE) || "{}");
@@ -669,24 +757,12 @@ function renderGemini(data) {
     ovPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.plan === "Ultra").length} Ultra (₹6,500) · ${wsAccts.filter((a) => a.plan === "Pro").length} Pro · ${wsAccts.filter((a) => a.plan === "Free").length} Free`;
   }
 
-  // Overview (Main Page) Top Table: Workspace Gemini & Antigravity Credits
-  const ovTbody = document.querySelector("#overview-gemini-table tbody");
-  if (ovTbody) {
-    ovTbody.innerHTML = filteredAccts
-      .map(
-        (a) => `
-      <tr>
-        <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
-        <td>${a.email}</td>
-        <td><span class="pill ${a.plan_badge}">${a.plan_label}</span></td>
-        <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
-        <td>${fmtNum(a.monthly_credits)} / mo</td>
-        <td><strong>${a.antigravity_reset}</strong></td>
-        <td>${renderAgyTimerCell(a.name, a.plan)}</td>
-      </tr>`
-      )
-      .join("");
-  }
+  // Render 4-ring Antigravity Usage cards in BOTH Mission Control (Overview) and 1. Brain (Gemini)
+  const agyCardsHtml = renderAgyCardsHtml(filteredAccts);
+  const ovGrid = document.getElementById("overview-agy-grid");
+  if (ovGrid) ovGrid.innerHTML = agyCardsHtml;
+  const gemGrid = document.getElementById("gemini-agy-grid");
+  if (gemGrid) gemGrid.innerHTML = agyCardsHtml;
 
   const pill = document.getElementById("gemini-summary-pill");
   if (pill) {
@@ -1110,4 +1186,35 @@ document.getElementById("gemini-modal-form").addEventListener("submit", async (e
   showAlert(`Saved "${label}" to browser localStorage and fetched live Gemini models & latency.`);
 });
 
+document.getElementById("agy-modal-cancel").addEventListener("click", () => {
+  document.getElementById("agy-modal").close();
+});
+
+document.getElementById("agy-modal-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = document.getElementById("agy-acct-name").value;
+  if (!name) return;
+  const numOrNull = (id) => {
+    const v = document.getElementById(id).value.trim();
+    return v === "" ? null : Number(v);
+  };
+  const map = getAgyUsageOverrides();
+  const wHrs = numOrNull("agy-gem-w-hrs");
+  const h5Hrs = numOrNull("agy-gem-5-hrs");
+  map[name] = {
+    gem_weekly_pct: numOrNull("agy-gem-w-pct"),
+    gem_weekly_reset_ms: wHrs != null ? Date.now() + wHrs * 3600000 : null,
+    gem_5h_pct: numOrNull("agy-gem-5-pct"),
+    gem_5h_reset_ms: h5Hrs != null ? Date.now() + h5Hrs * 3600000 : null,
+    cg_weekly_pct: numOrNull("agy-cg-w-pct"),
+    cg_5h_pct: numOrNull("agy-cg-5-pct"),
+  };
+  localStorage.setItem(LOCAL_AGY_USAGE_STORAGE, JSON.stringify(map));
+  document.getElementById("agy-modal").close();
+  if (currentData) await renderAll(currentData);
+  showAlert(`Updated live Antigravity usage for ${name}.`);
+});
+
 loadInitial();
+// Auto-refresh dashboard data every hour
+setInterval(loadInitial, 3600 * 1000);

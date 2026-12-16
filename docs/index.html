@@ -97,17 +97,12 @@
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Workspace Gemini &amp; Antigravity Accounts (Ultra ₹6,500 · Pro · Free)</h2>
-            <p class="panel-sub">Active brain capacity · 5h rolling reset (Ultra/Pro) &amp; Weekly reset (Free) · Click timer to track live cooldown</p>
+            <h2>Antigravity Usage — Gemini &amp; Claude/GPT Quotas (All 7 Accounts)</h2>
+            <p class="panel-sub">Weekly &amp; 5h limits with live reset countdowns · Auto-refreshes every hour · Click ✎ to log live % from Antigravity</p>
           </div>
           <span id="overview-gemini-pill" class="pill pill-teal">—</span>
         </div>
-        <div class="table-wrap">
-          <table class="data-table" id="overview-gemini-table">
-            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>AI Credits Left</th><th>Monthly Quota</th><th>Antigravity Reset</th><th>5h / Weekly Timer</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <div id="overview-agy-grid" class="agy-grid"></div>
       </div>
 
       <div class="charts-grid">
@@ -137,17 +132,12 @@
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Workspace Google Accounts — Gemini Credits (Ultra ₹6,500 · Pro · Free)</h2>
-            <p class="panel-sub">Live credits per Google account · Select plan tier inline to calibrate monthly allowance</p>
+            <h2>Antigravity Usage — Gemini &amp; Claude/GPT Quotas (All 7 Accounts)</h2>
+            <p class="panel-sub">Weekly &amp; 5h limits per account · Ultra (₹6,500) · Pro · Free</p>
           </div>
           <span id="gemini-accounts-pill" class="pill pill-teal">—</span>
         </div>
-        <div class="table-wrap">
-          <table class="data-table" id="gemini-accounts-table">
-            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>Remaining Credits</th><th>Monthly Quota</th><th>Antigravity Reset</th><th>Usage</th><th>Status / Action</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <div id="gemini-agy-grid" class="agy-grid"></div>
       </div>
 
       <div class="panel accent-teal">
@@ -380,6 +370,27 @@
       <div class="modal-actions">
         <button type="button" id="gemini-modal-cancel" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save &amp; Live-Check</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal for updating Antigravity Usage % per account -->
+  <dialog id="agy-modal" class="modal">
+    <form method="dialog" class="modal-card" id="agy-modal-form">
+      <h3 id="agy-modal-title">Update Antigravity Usage</h3>
+      <p class="modal-note">
+        Enter the live <strong>% left</strong> and reset countdowns from Antigravity's Usage menu. Saved in browser <code>localStorage</code> with live countdowns.
+      </p>
+      <input type="hidden" id="agy-acct-name" />
+      <label>Gemini Models — Weekly % Left <input type="number" id="agy-gem-w-pct" min="0" max="100" placeholder="e.g. 2" /></label>
+      <label>Gemini Weekly Resets In (hours) <input type="number" id="agy-gem-w-hrs" min="0" max="168" step="0.1" placeholder="e.g. 116 (4d 20h)" /></label>
+      <label>Gemini Models — 5h % Left <input type="number" id="agy-gem-5-pct" min="0" max="100" placeholder="e.g. 94" /></label>
+      <label>Gemini 5h Resets In (hours) <input type="number" id="agy-gem-5-hrs" min="0" max="5" step="0.1" placeholder="e.g. 1.8 (1h 49m)" /></label>
+      <label>Claude &amp; GPT — Weekly % Left <input type="number" id="agy-cg-w-pct" min="0" max="100" placeholder="e.g. 100" /></label>
+      <label>Claude &amp; GPT — 5h % Left <input type="number" id="agy-cg-5-pct" min="0" max="100" placeholder="e.g. 100" /></label>
+      <div class="modal-actions">
+        <button type="button" id="agy-modal-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Usage</button>
       </div>
     </form>
   </dialog>

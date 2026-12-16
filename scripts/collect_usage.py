@@ -669,6 +669,15 @@ def collect_gemini_usage(
         for p in ((gflow_data or {}).get("profiles") or [])
     }
     workspace_accounts: list[dict[str, Any]] = []
+    # Load optional per-account Antigravity usage snapshots (~/.gemini/antigravity_usage.json)
+    agy_usage_map: dict[str, Any] = {}
+    agy_usage_path = Path.home() / ".gemini" / "antigravity_usage.json"
+    if agy_usage_path.exists():
+        try:
+            agy_usage_map = json.loads(agy_usage_path.read_text(encoding="utf-8"))
+        except Exception:
+            agy_usage_map = {}
+
     for acct in KNOWN_GOOGLE_ACCOUNTS:
         gf_prof = gflow_by_name.get(acct["name"].lower())
         pinfo = infer_gemini_plan(acct["name"], gf_prof)
@@ -695,6 +704,7 @@ def collect_gemini_usage(
                 "plan_label": pinfo["plan_label"],
                 "price_inr": pinfo["price_inr"],
                 "antigravity_reset": pinfo["antigravity_reset"],
+                "antigravity_usage": agy_usage_map.get(acct["name"], {}),
                 "monthly_credits": monthly_allowance,
                 "remaining_credits": credits_rem,
                 "used_credits": used_credits,
