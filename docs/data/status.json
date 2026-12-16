@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-17 00:12:08 IST",
-  "generated_at_utc": "2026-12-16T18:42:08Z",
+  "generated_at_ist": "2026-12-17 00:21:15 IST",
+  "generated_at_utc": "2026-12-16T18:51:15Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "nagaraj957",
@@ -16,26 +16,26 @@
     "voice_slot": "auto",
     "youtube_gcp_project": "472322435541",
     "last_auto_heal": "19:02 IST: switched CLI from sashanaga -> nagaraj957 (51 cr)",
-    "recommended_visual_cli": "sashanaga",
+    "recommended_visual_cli": "nagaraj957",
     "recommended_web_video": "influenzian",
     "autonomy_stages": [
       {
         "stage": "AI Reasoning & Quotas",
-        "active_account": "0/7 linked",
+        "active_account": "1/7 linked",
         "status": "ready",
         "detail": "API ok · 3 web video ready"
       },
       {
         "stage": "Visual & Video Studio",
         "active_account": "nagaraj957",
-        "status": "degraded",
-        "detail": "CLI: 0 cr · Web Video #1: influenzian (idle)"
+        "status": "ready",
+        "detail": "CLI: 36 cr · Web Video #1: influenzian (idle)"
       },
       {
         "stage": "Voice Synthesis",
         "active_account": "auto",
         "status": "ready",
-        "detail": "342,921 chars remaining across pool"
+        "detail": "342,157 chars remaining across pool"
       },
       {
         "stage": "GPU Render Compute",
@@ -61,10 +61,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 257110,
+        "used_chars": 257874,
         "limit_chars": 600026,
-        "remaining_chars": 342916,
-        "used_pct": 42.8,
+        "remaining_chars": 342152,
+        "used_pct": 43.0,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -97,9 +97,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 378331,
+    "total_used_chars": 379095,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 342921,
+    "total_remaining_chars": 342157,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -140,24 +140,94 @@
     }
   },
   "gflow": {
-    "status": "error",
-    "total_credits": 0,
-    "count": 0,
-    "profiles": [],
-    "error": "Command '['gflow-headless', 'credits', 'list', '--json']' timed out after 120 seconds"
+    "status": "partial",
+    "total_credits": 36,
+    "count": 5,
+    "profiles": [
+      {
+        "profile": "gurukuladesam",
+        "email": "gurukuladesam@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "error",
+        "error": "Profile locked",
+        "error_type": "ProfileLockedError"
+      },
+      {
+        "profile": "nagaraj957",
+        "email": "nagaraj957@gmail.com",
+        "is_default": true,
+        "authenticated": true,
+        "credits": 36,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "ok",
+        "error": null,
+        "error_type": null
+      },
+      {
+        "profile": "sashanaga",
+        "email": "sashanaga@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "error",
+        "error": "Google Flow web app error",
+        "error_type": "FlowAppError"
+      },
+      {
+        "profile": "shishyan",
+        "email": "shishyan@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "error",
+        "error": "Profile locked",
+        "error_type": "ProfileLockedError"
+      },
+      {
+        "profile": "influenzian",
+        "email": "influenzian@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "not_linked",
+        "error": "Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile influenzian",
+        "error_type": "NotConfigured"
+      }
+    ]
   },
   "flow_music": {
     "google_flow_audio_pool": {
       "provider": "Google Flow (flow.google.com)",
-      "shared_credits": 0,
-      "active_profiles": 0,
-      "total_profiles": 0,
+      "shared_credits": 36,
+      "active_profiles": 1,
+      "total_profiles": 5,
       "note": "Google Flow Music & Sound share the Flow account credit pool."
     },
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 342921
+      "elevenlabs_remaining_chars": 342157
     },
     "suno_accounts": [
       {
@@ -321,7 +391,7 @@
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T17:45:02.315638Z",
+        "expiry": "2026-12-16T19:45:03.045211Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -335,7 +405,7 @@
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T17:45:01.773068Z",
+        "expiry": "2026-12-16T19:45:02.488628Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -377,7 +447,7 @@
       {
         "name": "token_gurukuladesam_flagship",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T16:05:02.775771Z",
+        "expiry": "2026-12-16T19:46:10.098573Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -398,21 +468,21 @@
       {
         "name": "token_karmicgenie",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T09:35:01.446166Z",
+        "expiry": "2026-12-16T19:46:11.212736Z",
         "scopes_count": 3,
         "status": "configured"
       },
       {
         "name": "token_lotusnaga",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T14:02:45.074497Z",
+        "expiry": "2026-12-16T19:46:11.687073Z",
         "scopes_count": 3,
         "status": "configured"
       },
       {
         "name": "token_tamildailylife",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T14:13:59.629985Z",
+        "expiry": "2026-12-16T19:46:12.307637Z",
         "scopes_count": 3,
         "status": "configured"
       }
@@ -420,8 +490,8 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1452654455523,
-      "free_bytes": 20362921006717,
+      "used_bytes": 1452704854065,
+      "free_bytes": 20362870608175,
       "trashed_bytes": 9785244416,
       "used_pct": 6.61
     },
@@ -510,7 +580,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 210,
+      "latency_ms": 293,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -577,7 +647,7 @@
           "used_credits": null,
           "used_pct": null,
           "authenticated": false,
-          "status": "not_linked",
+          "status": "error",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -626,7 +696,7 @@
           "used_credits": null,
           "used_pct": null,
           "authenticated": false,
-          "status": "not_linked",
+          "status": "error",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -673,7 +743,7 @@
           "used_credits": null,
           "used_pct": null,
           "authenticated": false,
-          "status": "not_linked",
+          "status": "error",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -714,11 +784,11 @@
           "antigravity_reset": "5h rolling",
           "chrome_profile_dir": "Default",
           "monthly_credits": 25000,
-          "remaining_credits": null,
-          "used_credits": null,
-          "used_pct": null,
-          "authenticated": false,
-          "status": "not_linked",
+          "remaining_credits": 36,
+          "used_credits": 24964,
+          "used_pct": 99.9,
+          "authenticated": true,
+          "status": "ok",
           "sku": null,
           "weekly": {
             "week_id": "2026-W51",
@@ -887,7 +957,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 210,
+          "latency_ms": 293,
           "models_count": 71
         }
       ],
