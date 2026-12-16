@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 22:02:16 IST",
-  "generated_at_utc": "2026-12-16T16:32:16Z",
+  "generated_at_ist": "2026-12-16 22:12:08 IST",
+  "generated_at_utc": "2026-12-16T16:42:08Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "nagaraj957",
@@ -420,8 +420,8 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1452482374073,
-      "free_bytes": 20363093088167,
+      "used_bytes": 1452645442389,
+      "free_bytes": 20362930019851,
       "trashed_bytes": 9785244416,
       "used_pct": 6.61
     },
@@ -510,7 +510,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 197,
+      "latency_ms": 240,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -887,7 +887,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 197,
+          "latency_ms": 240,
           "models_count": 71
         }
       ],
