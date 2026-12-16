@@ -1,7 +1,12 @@
 const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
 const LOCAL_GEMINI_KEYS_STORAGE = "usage_dashboard_gemini_keys_v1";
 const LOCAL_GEMINI_PLANS_STORAGE = "usage_dashboard_gemini_plans_v1";
-const GEMINI_PLAN_QUOTAS = { Ultra: 25000, Pro: 1000, Free: 100 };
+const LOCAL_AGY_TIMERS_STORAGE = "usage_dashboard_agy_timers_v1";
+const GEMINI_PLAN_META = {
+  Ultra: { label: "Ultra (₹6,500)", monthly: 25000, reset: "5h rolling", resetHours: 5, badge: "pill-violet" },
+  Pro: { label: "Pro", monthly: 1000, reset: "5h rolling", resetHours: 5, badge: "pill-teal" },
+  Free: { label: "Free", monthly: 100, reset: "Weekly (7d)", resetHours: 168, badge: "pill-ok" },
+};
 const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
 const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
 
@@ -127,6 +132,45 @@ function setGeminiPlanOverride(accountName, plan) {
 }
 window.setGeminiPlanOverride = setGeminiPlanOverride;
 
+function getAgyTimers() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_AGY_TIMERS_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function startAgyTimer(accountName, hours) {
+  const map = getAgyTimers();
+  map[accountName] = Date.now() + hours * 3600 * 1000;
+  localStorage.setItem(LOCAL_AGY_TIMERS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.startAgyTimer = startAgyTimer;
+
+function clearAgyTimer(accountName) {
+  const map = getAgyTimers();
+  delete map[accountName];
+  localStorage.setItem(LOCAL_AGY_TIMERS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.clearAgyTimer = clearAgyTimer;
+
+function renderAgyTimerCell(accountName, plan) {
+  const meta = GEMINI_PLAN_META[plan] || GEMINI_PLAN_META.Free;
+  const timers = getAgyTimers();
+  const targetMs = timers[accountName];
+  if (targetMs && targetMs > Date.now()) {
+    const diffMin = Math.ceil((targetMs - Date.now()) / 60000);
+    const hrs = Math.floor(diffMin / 60);
+    const mins = diffMin % 60;
+    const label = hrs >= 24 ? `${Math.floor(hrs / 24)}d ${hrs % 24}h` : `${hrs}h ${mins}m`;
+    return `<span class="pill pill-violet">⏳ ${label}</span> <button class="btn btn-sm btn-secondary" style="padding:2px 6px;" onclick="clearAgyTimer('${accountName}')">✕</button>`;
+  }
+  const btnText = meta.resetHours === 5 ? "▶ Start 5h" : "▶ Start 7d";
+  return `<span class="pill pill-ok">Ready</span> <button class="btn btn-sm btn-secondary" style="padding:2px 6px;" onclick="startAgyTimer('${accountName}', ${meta.resetHours})">${btnText}</button>`;
+}
+
 function getWorkspaceGeminiAccounts(data) {
   const g = data.google || {};
   const gem = g.gemini_api || {};
@@ -152,11 +196,22 @@ function getWorkspaceGeminiAccounts(data) {
 
   return baseList.map((a) => {
     const plan = overrides[a.name] || a.plan || "Free";
-    const monthly = GEMINI_PLAN_QUOTAS[plan] ?? a.monthly_credits ?? 100;
+    const meta = GEMINI_PLAN_META[plan] || GEMINI_PLAN_META.Free;
+    const monthly = meta.monthly;
     const rem = a.remaining_credits;
     const used = rem != null ? Math.max(0, monthly - Number(rem)) : null;
     const pct = used != null && monthly > 0 ? Number(((used / monthly) * 100).toFixed(1)) : null;
-    return { ...a, plan, monthly_credits: monthly, used_credits: used, used_pct: pct };
+    return {
+      ...a,
+      plan,
+      plan_label: meta.label,
+      antigravity_reset: meta.reset,
+      reset_hours: meta.resetHours,
+      plan_badge: meta.badge,
+      monthly_credits: monthly,
+      used_credits: used,
+      used_pct: pct,
+    };
   });
 }
 
@@ -601,9 +656,33 @@ function renderGemini(data) {
   };
 
   const totalRem = wsAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
+  const totalQuota = wsAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
   const acctPill = document.getElementById("gemini-accounts-pill");
   if (acctPill) {
-    acctPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.authenticated).length}/${wsAccts.length} synced`;
+    acctPill.textContent = `${fmtNum(totalRem)} / ${fmtNum(totalQuota)} credits · 2 Ultra · 2 Pro · 3 Free`;
+  }
+  const ovPill = document.getElementById("overview-gemini-pill");
+  if (ovPill) {
+    ovPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.plan === "Ultra").length} Ultra (₹6,500) · ${wsAccts.filter((a) => a.plan === "Pro").length} Pro · ${wsAccts.filter((a) => a.plan === "Free").length} Free`;
+  }
+
+  // Overview (Main Page) Top Table: Workspace Gemini & Antigravity Credits
+  const ovTbody = document.querySelector("#overview-gemini-table tbody");
+  if (ovTbody) {
+    ovTbody.innerHTML = filteredAccts
+      .map(
+        (a) => `
+      <tr>
+        <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
+        <td>${a.email}</td>
+        <td><span class="pill ${a.plan_badge}">${a.plan_label}</span></td>
+        <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+        <td>${fmtNum(a.monthly_credits)} / mo</td>
+        <td><strong>${a.antigravity_reset}</strong></td>
+        <td>${renderAgyTimerCell(a.name, a.plan)}</td>
+      </tr>`
+      )
+      .join("");
   }
 
   const pill = document.getElementById("gemini-summary-pill");
@@ -646,7 +725,7 @@ function renderGemini(data) {
         const pct = a.used_pct != null ? Math.min(100, a.used_pct) : 0;
         const barCls = pct >= 95 ? "bad" : pct >= 80 ? "warn" : "";
         const planSelect = `<select class="btn btn-sm btn-secondary" style="padding:2px 6px;" onchange="setGeminiPlanOverride('${a.name}', this.value)">
-          <option value="Ultra" ${a.plan === "Ultra" ? "selected" : ""}>Ultra (25K)</option>
+          <option value="Ultra" ${a.plan === "Ultra" ? "selected" : ""}>Ultra (₹6,500 · 25K)</option>
           <option value="Pro" ${a.plan === "Pro" ? "selected" : ""}>Pro (1K)</option>
           <option value="Free" ${a.plan === "Free" ? "selected" : ""}>Free (100)</option>
         </select>`;
@@ -657,6 +736,7 @@ function renderGemini(data) {
           <td>${planSelect}</td>
           <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
           <td>${fmtNum(a.monthly_credits)} / mo</td>
+          <td><div><strong>${a.antigravity_reset}</strong></div><div style="margin-top:4px;">${renderAgyTimerCell(a.name, a.plan)}</div></td>
           <td style="min-width:120px;">
             ${a.used_pct != null ? `<div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${pct}%"></div></div><span class="muted">${a.used_pct}% used</span>` : `<span class="muted">Not synced</span>`}
           </td>

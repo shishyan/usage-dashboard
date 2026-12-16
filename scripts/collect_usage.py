@@ -456,25 +456,29 @@ def collect_colab_usage() -> dict[str, Any]:
     }
 
 
-def infer_gemini_plan(profile: dict[str, Any] | None) -> tuple[str, int]:
-    """Infer Google AI plan tier (Ultra / Pro / Free) and monthly credit allowance."""
-    if not profile:
-        return ("Free", 100)
-    raw = " ".join(
-        str(profile.get(k) or "")
-        for k in ("user_paygate_tier", "service_tier", "sku")
-    ).upper()
-    if "ULTRA" in raw:
-        return ("Ultra", 25000)
-    if "PRO" in raw or "PLUS" in raw or "ONE_AI" in raw:
-        return ("Pro", 1000)
-    sub_cr = profile.get("subscription_credits")
-    if isinstance(sub_cr, (int, float)):
-        if sub_cr >= 10000:
-            return ("Ultra", int(sub_cr))
-        if sub_cr >= 500:
-            return ("Pro", int(sub_cr))
-    return ("Free", 100)
+WORKSPACE_ACCOUNT_PLANS: dict[str, dict[str, Any]] = {
+    "shishyan": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500},
+    "nagaraj957": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500},
+    "sashanaga": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950},
+    "gurukuladesam": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950},
+    "influenzian": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+    "karmicgenie": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+    "lotusnaga": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+}
+
+
+def infer_gemini_plan(account_name: str, profile: dict[str, Any] | None) -> dict[str, Any]:
+    """Return canonical Google AI plan tier (Ultra ₹6,500 / Pro / Free) and Antigravity reset cadence."""
+    canonical = WORKSPACE_ACCOUNT_PLANS.get(account_name.lower())
+    if canonical:
+        return dict(canonical)
+    if profile:
+        raw = " ".join(str(profile.get(k) or "") for k in ("user_paygate_tier", "service_tier", "sku")).upper()
+        if "ULTRA" in raw:
+            return {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500}
+        if "PRO" in raw or "PLUS" in raw or "ONE_AI" in raw:
+            return {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950}
+    return {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0}
 
 
 def collect_gemini_usage(
@@ -667,7 +671,9 @@ def collect_gemini_usage(
     workspace_accounts: list[dict[str, Any]] = []
     for acct in KNOWN_GOOGLE_ACCOUNTS:
         gf_prof = gflow_by_name.get(acct["name"].lower())
-        plan, monthly_allowance = infer_gemini_plan(gf_prof)
+        pinfo = infer_gemini_plan(acct["name"], gf_prof)
+        plan = pinfo["plan"]
+        monthly_allowance = pinfo["monthly_credits"]
         authenticated = bool(gf_prof and gf_prof.get("authenticated"))
         credits_rem = gf_prof.get("credits") if authenticated else None
         used_credits = (
@@ -686,6 +692,9 @@ def collect_gemini_usage(
                 "email": acct["email"],
                 "role": acct["role"],
                 "plan": plan,
+                "plan_label": pinfo["plan_label"],
+                "price_inr": pinfo["price_inr"],
+                "antigravity_reset": pinfo["antigravity_reset"],
                 "monthly_credits": monthly_allowance,
                 "remaining_credits": credits_rem,
                 "used_credits": used_credits,
