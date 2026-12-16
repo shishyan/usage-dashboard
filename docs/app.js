@@ -533,7 +533,8 @@ function renderFlowMusic(data) {
     { title: "Suno Catalog & 4-Stem WAVs", mild: "mild-teal", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
   ];
 
-  document.getElementById("flow-music-cards").innerHTML = cards
+  const fmCardsEl = document.getElementById("flow-music-cards");
+  if (fmCardsEl) fmCardsEl.innerHTML = cards
     .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
     .map(
       (c) => `
