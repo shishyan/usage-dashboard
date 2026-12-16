@@ -1,5 +1,34 @@
 const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
-const LOCAL_BRIDGE_URL = "http://127.0.0.1:8787/api/status";
+const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
+const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
+
+async function triggerFix(type, target, fallbackCmd) {
+  if (type === "elevenlabs") {
+    document.getElementById("el-modal").showModal();
+    return;
+  }
+  showAlert(`Triggering auth/fix for ${type}:${target}…`, 0);
+  try {
+    const res = await fetch(`${LOCAL_BRIDGE_BASE}/api/fix`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, target }),
+    });
+    const d = await res.json();
+    showAlert(d.message || "Fix triggered.", 8000);
+    if (d.ok && d.action === "renewed") {
+      const sRes = await fetch(`${LOCAL_BRIDGE_URL}?probe_youtube=1`);
+      if (sRes.ok) await renderAll(await sRes.json());
+    }
+  } catch {
+    showAlert(
+      `Local bridge not running. Start it with: python3 scripts/serve_local.py — or run directly: ${fallbackCmd}`,
+      10000
+    );
+  }
+}
+
+window.triggerFix = triggerFix;
 
 let currentData = null;
 let currentTab = "overview";
@@ -181,9 +210,13 @@ function renderReadinessAlerts(data) {
   const badFlow = (gf.profiles || []).filter((p) => !p.authenticated);
   if (badFlow.length) {
     alerts.push({
-      title: `${badFlow.length} gflow Profile(s) Need Attention`,
+      title: `${badFlow.length} gflow Profile(s) Need Auth`,
       status: "warn",
       detail: badFlow.map((p) => `${p.profile} (${p.error_type || p.status})`).join(", "),
+      fixType: "gflow",
+      fixTarget: badFlow[0].profile,
+      fixLabel: `Fix ${badFlow[0].profile}`,
+      fallbackCmd: `gflow auth open --profile ${badFlow[0].profile}`,
     });
   }
 
@@ -193,15 +226,24 @@ function renderReadinessAlerts(data) {
       title: "ElevenLabs Low-Balance Account",
       status: "warn",
       detail: lowEl.map((a) => `${a.label}: ${fmtNum(a.remaining_chars)} chars left (resets ${a.reset_ist})`).join("; "),
+      fixType: "elevenlabs",
+      fixTarget: lowEl[0].label,
+      fixLabel: "Add Key",
+      fallbackCmd: "Update ELEVENLABS_API_KEY in .env",
     });
   }
 
   const badTokens = (g.youtube_tokens || []).filter((t) => t.status === "error" || t.status === "quota_exceeded");
   if (badTokens.length) {
+    const firstErr = badTokens.find((t) => t.status === "error") || badTokens[0];
     alerts.push({
       title: `${badTokens.length} YouTube Token(s) Flagged`,
       status: "warn",
       detail: `${badTokens.filter((t) => t.status === "quota_exceeded").length} quota_exceeded, ${badTokens.filter((t) => t.status === "error").length} expired/revoked.`,
+      fixType: "youtube_token",
+      fixTarget: firstErr.name,
+      fixLabel: "Re-Auth Token",
+      fallbackCmd: `python3 tools/quota_rotator.py --authorize`,
     });
   }
 
@@ -219,6 +261,11 @@ function renderReadinessAlerts(data) {
           <span class="pill ${pillClass(a.status)}">${a.status}</span>
         </div>
         <div class="kpi-meta">${a.detail}</div>
+        ${
+          a.fixType
+            ? `<div><button class="btn btn-fix" onclick="triggerFix('${a.fixType}','${a.fixTarget}','${a.fallbackCmd}')">⚡ ${a.fixLabel}</button></div>`
+            : ""
+        }
       </div>`
     )
     .join("");
@@ -413,7 +460,15 @@ function renderGflow(data) {
         <td>${p.email || "—"}</td>
         <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
         <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
-        <td class="muted">${p.error || (p.sku ? `SKU: ${p.sku}` : "Ready")}</td>
+        <td class="muted">
+          ${
+            p.authenticated
+              ? p.sku
+                ? `SKU: ${p.sku}`
+                : "Ready"
+              : `<button class="btn btn-fix" onclick="triggerFix('gflow','${p.profile}','gflow auth open --profile ${p.profile}')">⚡ Fix Auth</button> <span>${p.error || ""}</span>`
+          }
+        </td>
       </tr>`
     )
     .join("");
@@ -566,7 +621,14 @@ function renderYouTube(data) {
         <td><code>${t.name}</code></td>
         <td>${t.channel_title || "—"}</td>
         <td>${t.expiry ? t.expiry.slice(0, 10) : "—"}</td>
-        <td><span class="pill ${pillClass(t.status)}">${t.status}</span></td>
+        <td>
+          <span class="pill ${pillClass(t.status)}">${t.status}</span>
+          ${
+            t.status === "error"
+              ? `<button class="btn btn-fix" onclick="triggerFix('youtube_token','${t.name}','python3 tools/quota_rotator.py --authorize')">⚡ Fix Auth</button>`
+              : ""
+          }
+        </td>
       </tr>`
     )
     .join("");

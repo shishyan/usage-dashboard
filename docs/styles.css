@@ -119,7 +119,15 @@ code {
 .btn:hover { background: var(--surface-2); border-color: #94a3b8; }
 .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
 .btn-primary:hover { background: #1e40af; border-color: #1e40af; }
-.btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+.btn-sm { padding: 5px 10px; font-size: 0.76rem; }
+.btn-fix {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fcd34d;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+.btn-fix:hover { background: #fef3c7; border-color: #f59e0b; }
 
 .pill {
   display: inline-flex;
