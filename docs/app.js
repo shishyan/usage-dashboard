@@ -110,31 +110,37 @@ function renderKPIs(data) {
   const kpis = [
     {
       label: "1. Google AI & Colab GPU",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>`,
       value: colab.compute_units_balance != null ? `${colab.compute_units_balance} CU` : "—",
       meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr) · Gemini ${gem.status || "—"}`,
     },
     {
       label: "Cloud Console Quota",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`,
       value: `${availProjects} / ${projects.length} projects`,
       meta: `${fmtNum(availProjects * 10000)} YT API units/day ready`,
     },
     {
       label: "2. Google Flow (gflow)",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
       value: `${fmtNum(gf.total_credits)} credits`,
       meta: `${okProfiles} / ${gf.count || 0} profiles authenticated`,
     },
     {
       label: "3. Flow Music & Suno",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
       value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`,
       meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}`,
     },
     {
       label: "4. ElevenLabs (Primary: GKD)",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
       value: `${fmtNum(el.total_remaining_chars)} chars`,
       meta: `${fmtNum(el.total_used_chars)} / ${fmtNum(el.total_limit_chars)} used`,
     },
     {
       label: "5. YouTube Network",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
       value: `${fmtNum(totalSubs)} subs`,
       meta: `${fmtNum(totalViews)} total views · ${channels.length} channels`,
     },
@@ -144,7 +150,10 @@ function renderKPIs(data) {
     .map(
       (k) => `
       <div class="kpi-card">
-        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-top">
+          <div class="kpi-label">${k.label}</div>
+          <div class="kpi-icon">${k.icon}</div>
+        </div>
         <div class="kpi-value">${k.value}</div>
         <div class="kpi-meta">${k.meta}</div>
       </div>`
@@ -221,8 +230,8 @@ function renderCharts(data) {
   const channels = (data.google || {}).youtube_channels || [];
   const drive = (data.google || {}).google_drive || {};
 
-  Chart.defaults.color = "#94a3b8";
-  Chart.defaults.borderColor = "rgba(148, 163, 184, 0.14)";
+  Chart.defaults.color = "#475569";
+  Chart.defaults.borderColor = "#e2e8f0";
 
   const usedTB = Number(((drive.used_bytes || 0) / 1e12).toFixed(2));
   const freeTB = Number(((drive.free_bytes || 0) / 1e12).toFixed(2));

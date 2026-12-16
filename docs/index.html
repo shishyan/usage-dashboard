@@ -3,30 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Agent Ops &amp; Usage Dashboard — Google AI, gflow, Flow Music &amp; ElevenLabs</title>
+  <title>Shishyan AI Operations — Cloud, Flow, Music &amp; Voice Quota Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e3a8a'/%3E%3Cpath d='M9 21V13l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="bg-glow"></div>
-
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-dot"></div>
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
         <div>
-          <h1>AI Agent Operations &amp; Quota Dashboard</h1>
-          <p class="subtitle">Google AI &amp; Colab GPU · Google Flow · Flow Music &amp; Suno · ElevenLabs · YouTube</p>
+          <div class="brand-title-row">
+            <h1>Shishyan AI Operations</h1>
+            <span class="env-badge">PRODUCTION</span>
+          </div>
+          <p class="subtitle">GuruKulaDesam · KarmicGenie · Influenzian · TamilDailyLife</p>
         </div>
       </div>
 
       <div class="actions">
         <span id="last-updated" class="pill pill-muted">Loading…</span>
         <button id="btn-local-bridge" class="btn btn-secondary" title="Fetch live data from local bridge http://127.0.0.1:8787/api/status">
-          ⟳ Local Bridge Refresh
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          Local Sync
         </button>
         <button id="btn-byo-el" class="btn btn-primary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
-          + ElevenLabs Key
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          Add ElevenLabs Key
         </button>
       </div>
     </div>
@@ -35,18 +48,36 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- Top KPI Strip (Ordered: Google AI -> gflow -> Flow Music -> ElevenLabs -> YouTube) -->
+    <!-- Top KPI Strip -->
     <section class="kpi-grid" id="kpi-grid"></section>
 
     <!-- Navigation Tabs + Search -->
     <nav class="tabs" aria-label="Dashboard tabs">
-      <button class="tab active" data-tab="overview">Overview &amp; Agent Readiness</button>
-      <button class="tab" data-tab="google-ai">1. Google AI &amp; Colab / Cloud</button>
-      <button class="tab" data-tab="gflow">2. Google Flow (gflow)</button>
-      <button class="tab" data-tab="flow-music">3. Flow Music &amp; Suno</button>
-      <button class="tab" data-tab="elevenlabs">4. ElevenLabs</button>
-      <button class="tab" data-tab="youtube">5. YouTube Channels</button>
-      <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
+      <button class="tab active" data-tab="overview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Executive Overview
+      </button>
+      <button class="tab" data-tab="google-ai">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+        Google AI &amp; Cloud
+      </button>
+      <button class="tab" data-tab="gflow">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        Google Flow
+      </button>
+      <button class="tab" data-tab="flow-music">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        Flow Music &amp; Suno
+      </button>
+      <button class="tab" data-tab="elevenlabs">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        ElevenLabs
+      </button>
+      <button class="tab" data-tab="youtube">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
+        YouTube Network
+      </button>
+      <input id="search-input" class="search-input" type="search" placeholder="Search accounts, channels, projects…" />
     </nav>
 
     <!-- TAB: OVERVIEW & AGENT READINESS -->
@@ -54,8 +85,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2>Agent Uninterrupted Operations — Actionable Alerts</h2>
-            <p class="panel-sub">Immediate bottlenecks that could pause rendering, image/video generation, or uploads</p>
+            <h2>Agent Operations &amp; Readiness Alerts</h2>
+            <p class="panel-sub">Real-time operational health across compute, media credits, voiceover, and API quotas</p>
           </div>
           <span id="readiness-pill" class="pill pill-ok">Checking…</span>
         </div>
@@ -66,8 +97,8 @@
         <div class="panel chart-card">
           <div class="panel-header">
             <div>
-              <h2>1. Google Drive &amp; Cloud AI Quota</h2>
-              <p class="panel-sub">20 TB Drive capacity &amp; Colab GPU compute units</p>
+              <h2>1. Google Drive Storage Capacity</h2>
+              <p class="panel-sub">20 TB Workspace storage utilization</p>
             </div>
           </div>
           <div class="chart-wrap"><canvas id="chart-drive"></canvas></div>
@@ -77,7 +108,7 @@
           <div class="panel-header">
             <div>
               <h2>2. Google Flow (<code>gflow</code>) Credits</h2>
-              <p class="panel-sub">Credits by active Google profile</p>
+              <p class="panel-sub">Available generation credits by account</p>
             </div>
           </div>
           <div class="chart-wrap"><canvas id="chart-gflow"></canvas></div>
@@ -86,7 +117,7 @@
         <div class="panel chart-card">
           <div class="panel-header">
             <div>
-              <h2>3. ElevenLabs Character Pool</h2>
+              <h2>3. ElevenLabs Character Allocation</h2>
               <p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p>
             </div>
           </div>
@@ -96,8 +127,8 @@
         <div class="panel chart-card">
           <div class="panel-header">
             <div>
-              <h2>4. YouTube Network (Views &amp; Subs)</h2>
-              <p class="panel-sub">Live metrics across all 7 channels</p>
+              <h2>4. YouTube Network Reach</h2>
+              <p class="panel-sub">Total views &amp; subscribers across 7 channels</p>
             </div>
           </div>
           <div class="chart-wrap"><canvas id="chart-youtube"></canvas></div>
@@ -110,8 +141,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2>Google Colab GPU Usage &amp; Active Assignments</h2>
-            <p class="panel-sub">Compute units balance, burn rate/hr, active L4/T4 GPUs &amp; per-account Colab status</p>
+            <h2>Google Colab GPU Compute &amp; Active Runtimes</h2>
+            <p class="panel-sub">Compute unit balance, hourly burn rate, active L4/T4 assignments &amp; account mapping</p>
           </div>
           <span id="colab-summary-pill" class="pill">—</span>
         </div>
@@ -150,7 +181,7 @@
               <thead>
                 <tr>
                   <th>Project ID</th>
-                  <th>Type</th>
+                  <th>Client Type</th>
                   <th>Daily Quota</th>
                   <th>Status</th>
                   <th>Console</th>
@@ -165,7 +196,7 @@
           <div class="panel-header">
             <div>
               <h2>Google Drive &amp; Gemini API</h2>
-              <p class="panel-sub">Live <code>rclone gdrive:</code> storage and Gemini API key health</p>
+              <p class="panel-sub">Workspace Drive storage and Gemini API key health</p>
             </div>
           </div>
           <div id="google-infra-cards" class="card-grid"></div>
@@ -179,7 +210,7 @@
         <div class="panel-header">
           <div>
             <h2>Google Flow (<code>gflow</code>) Profiles &amp; Credits</h2>
-            <p class="panel-sub">Active Flow accounts (<code>gurukuladesam</code>, <code>nagaraj957</code>, <code>sashanaga</code>, <code>shishyan</code>, <code>influenzian</code>)</p>
+            <p class="panel-sub">Managed Flow accounts (<code>gurukuladesam</code>, <code>nagaraj957</code>, <code>sashanaga</code>, <code>shishyan</code>, <code>influenzian</code>)</p>
           </div>
           <span id="gflow-summary-pill" class="pill">—</span>
         </div>
@@ -305,7 +336,7 @@
   </dialog>
 
   <footer class="footer">
-    <p>Sanitized static snapshot · Zero secrets committed · Run <code>scripts/collect_usage.py --probe-youtube</code> or <code>scripts/serve_local.py</code> for live sync.</p>
+    <p>Shishyan AI Operations Console · Zero secrets committed · Run <code>scripts/collect_usage.py --probe-youtube</code> or <code>scripts/serve_local.py</code> for live sync.</p>
   </footer>
 
   <script src="app.js"></script>
