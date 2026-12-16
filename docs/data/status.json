@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 18:42:12 IST",
-  "generated_at_utc": "2026-12-16T13:12:12Z",
+  "generated_at_ist": "2026-12-16 18:52:21 IST",
+  "generated_at_utc": "2026-12-16T13:22:21Z",
   "elevenlabs": {
     "accounts": [
       {
@@ -12,10 +12,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 242394,
+        "used_chars": 243254,
         "limit_chars": 600026,
-        "remaining_chars": 357632,
-        "used_pct": 40.4,
+        "remaining_chars": 356772,
+        "used_pct": 40.5,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -48,9 +48,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 363615,
+    "total_used_chars": 364475,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 357637,
+    "total_remaining_chars": 356777,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -108,7 +108,7 @@
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 357637
+      "elevenlabs_remaining_chars": 356777
     },
     "suno_accounts": [
       {
@@ -363,7 +363,7 @@
       {
         "name": "token_tamildailylife",
         "has_refresh_token": true,
-        "expiry": "2026-12-15T18:00:39.774845Z",
+        "expiry": "2026-12-16T14:13:59.629985Z",
         "scopes_count": 3,
         "status": "configured"
       }
@@ -371,10 +371,10 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1417025135990,
-      "free_bytes": 20398550326250,
+      "used_bytes": 1422277716509,
+      "free_bytes": 20393297745731,
       "trashed_bytes": 9781975629,
-      "used_pct": 6.44
+      "used_pct": 6.47
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
@@ -461,7 +461,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 334,
+      "latency_ms": 351,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -736,7 +736,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 334,
+          "latency_ms": 351,
           "models_count": 71
         }
       ],
