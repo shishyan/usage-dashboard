@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 19:12:14 IST",
-  "generated_at_utc": "2026-12-16T13:42:14Z",
+  "generated_at_ist": "2026-12-16 19:22:13 IST",
+  "generated_at_utc": "2026-12-16T13:52:13Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "nagaraj957",
@@ -35,7 +35,7 @@
         "stage": "Voice Synthesis",
         "active_account": "auto",
         "status": "ready",
-        "detail": "352,610 chars remaining across pool"
+        "detail": "352,051 chars remaining across pool"
       },
       {
         "stage": "GPU Render Compute",
@@ -61,10 +61,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 247421,
+        "used_chars": 247980,
         "limit_chars": 600026,
-        "remaining_chars": 352605,
-        "used_pct": 41.2,
+        "remaining_chars": 352046,
+        "used_pct": 41.3,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -97,9 +97,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 368642,
+    "total_used_chars": 369201,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 352610,
+    "total_remaining_chars": 352051,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -157,7 +157,7 @@
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 352610
+      "elevenlabs_remaining_chars": 352051
     },
     "suno_accounts": [
       {
@@ -420,10 +420,10 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1429699912595,
-      "free_bytes": 20385875549645,
+      "used_bytes": 1435612024916,
+      "free_bytes": 20379963437324,
       "trashed_bytes": 9781975629,
-      "used_pct": 6.5
+      "used_pct": 6.53
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
@@ -510,16 +510,16 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 326,
+      "latency_ms": 500,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
         "week_id": "2026-W51",
         "total_gflow_images_7d": 589,
         "total_gflow_videos_7d": 43,
-        "total_gflow_ops_7d": 881,
-        "total_gflow_ops_24h": 282,
-        "total_gflow_ops_5h": 16,
+        "total_gflow_ops_7d": 882,
+        "total_gflow_ops_24h": 283,
+        "total_gflow_ops_5h": 17,
         "total_veo_weekly_used": 22,
         "total_veo_weekly_limit": 95,
         "veo_accounts_ready": 0,
@@ -725,11 +725,11 @@
             "weekly_credit_budget": 6250,
             "gflow_images_7d": 168,
             "gflow_videos_7d": 18,
-            "gflow_ops_7d": 271,
-            "gflow_ops_24h": 41,
-            "gflow_ops_5h": 7,
+            "gflow_ops_7d": 272,
+            "gflow_ops_24h": 42,
+            "gflow_ops_5h": 8,
             "gflow_succeeded_7d": 186,
-            "gflow_failed_7d": 85,
+            "gflow_failed_7d": 86,
             "models_7d": {
               "Nano-Pro": 34,
               "Nano3": 53,
@@ -739,7 +739,7 @@
               "Veo-3.1-Lite": 11
             },
             "chrome_profile_dir": "Default",
-            "last_active_ist": "2026-12-16 10:16 IST",
+            "last_active_ist": "2026-12-16 19:20 IST",
             "veo_weekly_used": 0,
             "veo_weekly_limit": 20,
             "veo_weekly_remaining": 20,
@@ -887,7 +887,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 326,
+          "latency_ms": 500,
           "models_count": 71
         }
       ],
