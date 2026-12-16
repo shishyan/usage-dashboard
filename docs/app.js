@@ -2,6 +2,43 @@ const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
 const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
 const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
 
+const TEAL = "#0d9488";
+const GREEN = "#16a34a";
+const VIOLET = "#7c3aed";
+
+let currentData = null;
+let currentTab = "overview";
+let currentQuery = "";
+const charts = {};
+
+const fmtNum = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+
+const fmtBytes = (bytes) => {
+  if (bytes == null) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let val = Number(bytes);
+  let i = 0;
+  while (val >= 1024 && i < units.length - 1) {
+    val /= 1024;
+    i += 1;
+  }
+  return `${val.toFixed(i >= 3 ? 2 : 1)} ${units[i]}`;
+};
+
+const pillClass = (status) => {
+  const s = String(status || "").toLowerCase();
+  if (["ok", "available", "active", "ready", "idle", "configured"].includes(s)) return "pill-ok";
+  if (["partial", "quota_exceeded", "exhausted"].includes(s)) return "pill-teal";
+  return "pill-violet";
+};
+
+function showAlert(msg, timeoutMs = 6000) {
+  const el = document.getElementById("alert-banner");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  if (timeoutMs > 0) setTimeout(() => el.classList.add("hidden"), timeoutMs);
+}
+
 async function triggerFix(type, target, fallbackCmd) {
   if (type === "elevenlabs") {
     document.getElementById("el-modal").showModal();
@@ -27,41 +64,7 @@ async function triggerFix(type, target, fallbackCmd) {
     );
   }
 }
-
 window.triggerFix = triggerFix;
-
-let currentData = null;
-let currentTab = "overview";
-let currentQuery = "";
-const charts = {};
-
-const fmtNum = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US"));
-
-const fmtBytes = (bytes) => {
-  if (bytes == null) return "—";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let val = Number(bytes);
-  let i = 0;
-  while (val >= 1024 && i < units.length - 1) {
-    val /= 1024;
-    i += 1;
-  }
-  return `${val.toFixed(i >= 3 ? 2 : 1)} ${units[i]}`;
-};
-
-const pillClass = (status) => {
-  const s = String(status || "").toLowerCase();
-  if (["ok", "available", "active", "ready", "idle", "configured"].includes(s)) return "pill-ok";
-  if (["partial", "quota_exceeded", "exhausted", "warn", "cookie_not_configured", "not_linked", "not_linked_to_cli"].includes(s)) return "pill-warn";
-  return "pill-bad";
-};
-
-function showAlert(msg, timeoutMs = 6000) {
-  const el = document.getElementById("alert-banner");
-  el.textContent = msg;
-  el.classList.remove("hidden");
-  if (timeoutMs > 0) setTimeout(() => el.classList.add("hidden"), timeoutMs);
-}
 
 function getBrowserElKeys() {
   try {
@@ -121,64 +124,12 @@ function upsertChart(id, config) {
   charts[id] = new Chart(ctx, config);
 }
 
-function renderKPIs(data) {
-  const g = data.google || {};
-  const colab = g.google_colab || {};
-  const gem = g.gemini_api || {};
-  const projects = g.cloud_projects || [];
-  const availProjects = projects.filter((p) => !p.is_exhausted).length;
-  const gf = data.gflow || {};
-  const okProfiles = (gf.profiles || []).filter((p) => p.authenticated).length;
-  const fm = data.flow_music || {};
-  const el = data.elevenlabs || {};
-  const channels = g.youtube_channels || [];
-  const totalSubs = channels.reduce((s, c) => s + Number(c.subscribers || 0), 0);
-  const totalViews = channels.reduce((s, c) => s + Number(c.total_views || 0), 0);
-
-  // Ordered: 1. Google AI & Colab -> 2. Cloud Quota -> 3. gflow -> 4. Flow Music -> 5. ElevenLabs -> 6. YouTube
-  const kpis = [
-    {
-      label: "1. Google AI & Colab GPU",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>`,
-      value: colab.compute_units_balance != null ? `${colab.compute_units_balance} CU` : "—",
-      meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr) · Gemini ${gem.status || "—"}`,
-    },
-    {
-      label: "Cloud Console Quota",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`,
-      value: `${availProjects} / ${projects.length} projects`,
-      meta: `${fmtNum(availProjects * 10000)} YT API units/day ready`,
-    },
-    {
-      label: "2. Google Flow (gflow)",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
-      value: `${fmtNum(gf.total_credits)} credits`,
-      meta: `${okProfiles} / ${gf.count || 0} profiles authenticated`,
-    },
-    {
-      label: "3. Flow Music & Suno",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
-      value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`,
-      meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}`,
-    },
-    {
-      label: "4. ElevenLabs (Primary: GKD)",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
-      value: `${fmtNum(el.total_remaining_chars)} chars`,
-      meta: `${fmtNum(el.total_used_chars)} / ${fmtNum(el.total_limit_chars)} used`,
-    },
-    {
-      label: "5. YouTube Network",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
-      value: `${fmtNum(totalSubs)} subs`,
-      meta: `${fmtNum(totalViews)} total views · ${channels.length} channels`,
-    },
-  ];
-
-  document.getElementById("kpi-grid").innerHTML = kpis
+function renderKpiStrip(containerId, items) {
+  const themes = ["theme-teal", "theme-green", "theme-violet"];
+  document.getElementById(containerId).innerHTML = items
     .map(
-      (k) => `
-      <div class="kpi-card">
+      (k, idx) => `
+      <div class="kpi-card ${k.theme || themes[idx % 3]}">
         <div class="kpi-top">
           <div class="kpi-label">${k.label}</div>
           <div class="kpi-icon">${k.icon}</div>
@@ -190,6 +141,169 @@ function renderKPIs(data) {
     .join("");
 }
 
+const ICONS = {
+  cpu: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>`,
+  cloud: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`,
+  flow: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
+  music: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  mic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
+  yt: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+};
+
+function renderAllKPIs(data, elAccounts) {
+  const g = data.google || {};
+  const colab = g.google_colab || {};
+  const drive = g.google_drive || {};
+  const gem = g.gemini_api || {};
+  const projects = g.cloud_projects || [];
+  const availProjects = projects.filter((p) => !p.is_exhausted).length;
+  const gf = data.gflow || {};
+  const okProfiles = (gf.profiles || []).filter((p) => p.authenticated).length;
+  const fm = data.flow_music || {};
+  const channels = g.youtube_channels || [];
+  const totalSubs = channels.reduce((s, c) => s + Number(c.subscribers || 0), 0);
+  const totalViews = channels.reduce((s, c) => s + Number(c.total_views || 0), 0);
+  const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
+  const el = data.elevenlabs || {};
+
+  // Overview KPIs
+  renderKpiStrip("kpi-overview", [
+    { label: "1. Google AI & Colab", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr) · Gemini ${gem.status}` },
+    { label: "Cloud Console Quota", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT API units/day` },
+    { label: "2. Google Flow", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
+    { label: "3. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
+    { label: "4. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `${fmtNum(el.total_used_chars)} used` },
+    { label: "5. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+  ]);
+
+  // Google AI & Cloud KPIs
+  renderKpiStrip("kpi-google-ai", [
+    { label: "Colab Compute Balance", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `Burn rate: ${colab.usage_rate_per_hr || 0}/hr` },
+    { label: "Active Colab GPUs", icon: ICONS.cpu, value: `${colab.active_assignments || 0} GPUs`, meta: (colab.active_sessions || []).map((s) => s.hardware).join(", ") || "None" },
+    { label: "Google Drive Free", icon: ICONS.cloud, value: fmtBytes(drive.free_bytes), meta: `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)} used` },
+    { label: "Cloud API Projects", icon: ICONS.cloud, value: `${availProjects}/${projects.length} ready`, meta: `Gemini API: ${gem.status}` },
+  ]);
+
+  // Google Flow KPIs
+  renderKpiStrip("kpi-gflow", [
+    { label: "Total Flow Credits", icon: ICONS.flow, value: fmtNum(gf.total_credits), meta: "Shared across image, video & music" },
+    { label: "Active Profiles", icon: ICONS.flow, value: `${okProfiles} / ${gf.count || 0}`, meta: "Authenticated Google Flow sessions" },
+    { label: "Profiles Needing Auth", icon: ICONS.flow, value: `${(gf.count || 0) - okProfiles}`, meta: "Click Fix Auth in report below" },
+  ]);
+
+  // Flow Music & Suno KPIs
+  const sunoAccts = fm.suno_accounts || [];
+  renderKpiStrip("kpi-flow-music", [
+    { label: "Suno Accounts", icon: ICONS.music, value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
+    { label: "Flow Music Pool", icon: ICONS.music, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles} active Flow profiles` },
+    { label: "Suno Catalog & Stems", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "All 4 ready" : "Incomplete"}` },
+  ]);
+
+  // ElevenLabs KPIs
+  const primaryEl = elAccounts[0] || {};
+  renderKpiStrip("kpi-elevenlabs", [
+    { label: "Primary (GuruKulaDesam)", icon: ICONS.mic, value: `${fmtNum(primaryEl.remaining_chars)} chars`, meta: `Tier: ${primaryEl.tier || "—"} · Resets ${primaryEl.reset_ist || "—"}` },
+    { label: "Total Remaining Pool", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `${fmtNum(el.total_used_chars)} / ${fmtNum(el.total_limit_chars)} used` },
+    { label: "Pending Temple Queue", icon: ICONS.mic, value: `${(el.pending_queue || {}).pending_thala_varalaru_count || 0} episodes`, meta: "Staged for ElevenLabs synthesis" },
+  ]);
+
+  // YouTube KPIs
+  const okTokens = (g.youtube_tokens || []).filter((t) => t.status === "ok").length;
+  renderKpiStrip("kpi-youtube", [
+    { label: "Total Subscribers", icon: ICONS.yt, value: fmtNum(totalSubs), meta: `Across ${channels.length} channels` },
+    { label: "Total Network Views", icon: ICONS.yt, value: fmtNum(totalViews), meta: `${fmtNum(totalVideos)} published videos` },
+    { label: "Healthy OAuth Tokens", icon: ICONS.yt, value: `${okTokens} / ${(g.youtube_tokens || []).length}`, meta: "Use Fix Auth for expired tokens" },
+  ]);
+}
+
+function renderCharts(data, elAccounts) {
+  const gfProfiles = ((data.gflow || {}).profiles || []).filter((p) => p.authenticated);
+  const channels = (data.google || {}).youtube_channels || [];
+  const drive = (data.google || {}).google_drive || {};
+  const colab = (data.google || {}).google_colab || {};
+  const fm = data.flow_music || {};
+
+  Chart.defaults.color = "#4b5563";
+  Chart.defaults.borderColor = "#e5e7eb";
+
+  const usedTB = Number(((drive.used_bytes || 0) / 1e12).toFixed(2));
+  const freeTB = Number(((drive.free_bytes || 0) / 1e12).toFixed(2));
+  const driveConfig = {
+    type: "doughnut",
+    data: {
+      labels: [`Used (${usedTB} TB)`, `Free (${freeTB} TB)`],
+      datasets: [{ data: [usedTB, freeTB], backgroundColor: [VIOLET, GREEN], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  };
+  upsertChart("chart-drive", driveConfig);
+  upsertChart("chart-drive-tab", driveConfig);
+
+  const gflowConfig = {
+    type: "bar",
+    data: {
+      labels: gfProfiles.map((p) => p.profile),
+      datasets: [{ label: "Credits", data: gfProfiles.map((p) => p.credits || 0), backgroundColor: [TEAL, GREEN, VIOLET] }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  };
+  upsertChart("chart-gflow", gflowConfig);
+  upsertChart("chart-gflow-tab", gflowConfig);
+
+  upsertChart("chart-elevenlabs", {
+    type: "doughnut",
+    data: {
+      labels: elAccounts.flatMap((a) => [`${a.label} Left`, `${a.label} Used`]),
+      datasets: [{ data: elAccounts.flatMap((a) => [a.remaining_chars || 0, a.used_chars || 0]), backgroundColor: [GREEN, TEAL, TEAL, VIOLET], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  });
+
+  upsertChart("chart-elevenlabs-bars", {
+    type: "bar",
+    data: {
+      labels: elAccounts.map((a) => a.label),
+      datasets: [
+        { label: "Remaining Chars", data: elAccounts.map((a) => a.remaining_chars || 0), backgroundColor: GREEN },
+        { label: "Used Chars", data: elAccounts.map((a) => a.used_chars || 0), backgroundColor: VIOLET },
+      ],
+    },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } },
+  });
+
+  const ytConfig = {
+    type: "bar",
+    data: {
+      labels: channels.map((c) => c.handle),
+      datasets: [
+        { label: "Total Views", data: channels.map((c) => c.total_views || 0), backgroundColor: VIOLET },
+        { label: "Subscribers", data: channels.map((c) => c.subscribers || 0), backgroundColor: TEAL },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { position: "bottom" } } },
+  };
+  upsertChart("chart-youtube", ytConfig);
+  upsertChart("chart-youtube-tab", ytConfig);
+
+  upsertChart("chart-colab-tab", {
+    type: "bar",
+    data: {
+      labels: ["Compute Balance (CU)", "Burn Rate (/hr)", "Active GPUs"],
+      datasets: [{ label: "Colab Metrics", data: [colab.compute_units_balance || 0, colab.usage_rate_per_hr || 0, colab.active_assignments || 0], backgroundColor: [TEAL, VIOLET, GREEN] }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  });
+
+  upsertChart("chart-music-tab", {
+    type: "bar",
+    data: {
+      labels: ["Suno Meta Tracks", "Flow Credits", "Studio WAV Stems"],
+      datasets: [{ label: "Count", data: [(fm.suno_catalog || {}).metadata_cached || 0, (data.gflow || {}).total_credits || 0, 4], backgroundColor: [VIOLET, TEAL, GREEN] }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { display: false } } },
+  });
+}
+
 function renderReadinessAlerts(data) {
   const alerts = [];
   const g = data.google || {};
@@ -198,13 +312,9 @@ function renderReadinessAlerts(data) {
   const el = data.elevenlabs || {};
 
   if ((colab.compute_units_balance || 0) < 50) {
-    alerts.push({ title: "Colab Compute Units Low", status: "warn", detail: `Only ${colab.compute_units_balance} CU left.` });
+    alerts.push({ title: "Colab Compute Units Low", status: "warn", mild: "mild-violet", detail: `Only ${colab.compute_units_balance} CU left.` });
   } else {
-    alerts.push({
-      title: "Colab GPU Pool Healthy",
-      status: "ok",
-      detail: `${colab.compute_units_balance} CU (~${Math.floor((colab.compute_units_balance || 0) / (colab.usage_rate_per_hr || 6.2))}h at current rate).`,
-    });
+    alerts.push({ title: "Colab GPU Pool Healthy", status: "ok", mild: "mild-green", detail: `${colab.compute_units_balance} CU (~${Math.floor((colab.compute_units_balance || 0) / (colab.usage_rate_per_hr || 6.2))}h at current rate).` });
   }
 
   const badFlow = (gf.profiles || []).filter((p) => !p.authenticated);
@@ -212,6 +322,7 @@ function renderReadinessAlerts(data) {
     alerts.push({
       title: `${badFlow.length} gflow Profile(s) Need Auth`,
       status: "warn",
+      mild: "mild-violet",
       detail: badFlow.map((p) => `${p.profile} (${p.error_type || p.status})`).join(", "),
       fixType: "gflow",
       fixTarget: badFlow[0].profile,
@@ -225,7 +336,8 @@ function renderReadinessAlerts(data) {
     alerts.push({
       title: "ElevenLabs Low-Balance Account",
       status: "warn",
-      detail: lowEl.map((a) => `${a.label}: ${fmtNum(a.remaining_chars)} chars left (resets ${a.reset_ist})`).join("; "),
+      mild: "mild-teal",
+      detail: lowEl.map((a) => `${a.label}: ${fmtNum(a.remaining_chars)} chars left`).join("; "),
       fixType: "elevenlabs",
       fixTarget: lowEl[0].label,
       fixLabel: "Add Key",
@@ -239,117 +351,33 @@ function renderReadinessAlerts(data) {
     alerts.push({
       title: `${badTokens.length} YouTube Token(s) Flagged`,
       status: "warn",
+      mild: "mild-violet",
       detail: `${badTokens.filter((t) => t.status === "quota_exceeded").length} quota_exceeded, ${badTokens.filter((t) => t.status === "error").length} expired/revoked.`,
       fixType: "youtube_token",
       fixTarget: firstErr.name,
-      fixLabel: "Re-Auth Token",
-      fallbackCmd: `python3 tools/quota_rotator.py --authorize`,
+      fixLabel: "Fix Token",
+      fallbackCmd: "python3 tools/quota_rotator.py --authorize",
     });
   }
 
   const warnCount = alerts.filter((a) => a.status !== "ok").length;
   const pill = document.getElementById("readiness-pill");
-  pill.className = `pill ${warnCount ? "pill-warn" : "pill-ok"}`;
+  pill.className = `pill ${warnCount ? "pill-violet" : "pill-green"}`;
   pill.textContent = warnCount ? `${warnCount} item(s) to watch` : "All systems go";
 
   document.getElementById("readiness-alerts").innerHTML = alerts
     .map(
       (a) => `
-      <div class="card">
+      <div class="card ${a.mild || ""}">
         <div class="card-top">
           <span class="card-title">${a.title}</span>
           <span class="pill ${pillClass(a.status)}">${a.status}</span>
         </div>
         <div class="kpi-meta">${a.detail}</div>
-        ${
-          a.fixType
-            ? `<div><button class="btn btn-fix" onclick="triggerFix('${a.fixType}','${a.fixTarget}','${a.fallbackCmd}')">⚡ ${a.fixLabel}</button></div>`
-            : ""
-        }
+        ${a.fixType ? `<div><button class="btn btn-fix" onclick="triggerFix('${a.fixType}','${a.fixTarget}','${a.fallbackCmd}')">⚡ ${a.fixLabel}</button></div>` : ""}
       </div>`
     )
     .join("");
-}
-
-function renderCharts(data) {
-  const elAccounts = (data.elevenlabs || {}).accounts || [];
-  const gfProfiles = ((data.gflow || {}).profiles || []).filter((p) => p.authenticated);
-  const channels = (data.google || {}).youtube_channels || [];
-  const drive = (data.google || {}).google_drive || {};
-
-  Chart.defaults.color = "#475569";
-  Chart.defaults.borderColor = "#e2e8f0";
-
-  const usedTB = Number(((drive.used_bytes || 0) / 1e12).toFixed(2));
-  const freeTB = Number(((drive.free_bytes || 0) / 1e12).toFixed(2));
-  upsertChart("chart-drive", {
-    type: "doughnut",
-    data: {
-      labels: [`Drive Used (${usedTB} TB)`, `Drive Free (${freeTB} TB)`],
-      datasets: [{ data: [usedTB, freeTB], backgroundColor: ["#f59e0b", "#22c55e"], borderWidth: 0 }],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
-  });
-
-  upsertChart("chart-gflow", {
-    type: "bar",
-    data: {
-      labels: gfProfiles.map((p) => p.profile),
-      datasets: [
-        { label: "Flow Credits", data: gfProfiles.map((p) => p.credits || 0), backgroundColor: ["#38bdf8", "#22c55e", "#818cf8"] },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
-  });
-
-  upsertChart("chart-elevenlabs", {
-    type: "doughnut",
-    data: {
-      labels: elAccounts.flatMap((a) => [`${a.label} Remaining`, `${a.label} Used`]),
-      datasets: [
-        {
-          data: elAccounts.flatMap((a) => [a.remaining_chars || 0, a.used_chars || 0]),
-          backgroundColor: ["#22c55e", "#1e293b", "#38bdf8", "#ef4444"],
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
-  });
-
-  upsertChart("chart-elevenlabs-bars", {
-    type: "bar",
-    data: {
-      labels: elAccounts.map((a) => a.label),
-      datasets: [
-        { label: "Remaining Chars", data: elAccounts.map((a) => a.remaining_chars || 0), backgroundColor: "#22c55e" },
-        { label: "Used Chars", data: elAccounts.map((a) => a.used_chars || 0), backgroundColor: "#38bdf8" },
-      ],
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: { x: { stacked: true }, y: { stacked: true } },
-    },
-  });
-
-  upsertChart("chart-youtube", {
-    type: "bar",
-    data: {
-      labels: channels.map((c) => c.handle),
-      datasets: [
-        { label: "Total Views", data: channels.map((c) => c.total_views || 0), backgroundColor: "#818cf8" },
-        { label: "Subscribers", data: channels.map((c) => c.subscribers || 0), backgroundColor: "#38bdf8" },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: { y: { type: "logarithmic" } },
-      plugins: { legend: { position: "bottom" } },
-    },
-  });
 }
 
 function renderGoogleAI(data) {
@@ -366,12 +394,9 @@ function renderGoogleAI(data) {
   document.getElementById("colab-sessions-cards").innerHTML = sessions.length
     ? sessions
         .map(
-          (s) => `
-        <div class="card">
-          <div class="card-top">
-            <span class="card-title">GPU ${s.hardware} (${s.shape})</span>
-            <span class="pill pill-ok">${s.variant}</span>
-          </div>
+          (s, i) => `
+        <div class="card ${["mild-teal", "mild-green", "mild-violet"][i % 3]}">
+          <div class="card-top"><span class="card-title">GPU ${s.hardware} (${s.shape})</span><span class="pill pill-green">${s.variant}</span></div>
           <div class="kv"><span>Session Alias</span><strong><code>${s.alias}</code></strong></div>
           <div class="kv"><span>Endpoint</span><strong><code>${s.endpoint}</code></strong></div>
         </div>`
@@ -409,34 +434,14 @@ function renderGoogleAI(data) {
     )
     .join("");
 
-  const infra = [
-    {
-      title: "Google Drive (rclone gdrive:)",
-      status: drive.status,
-      rows: [
-        ["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`],
-        ["Free Space", `${fmtBytes(drive.free_bytes)}`],
-        ["Trashed", fmtBytes(drive.trashed_bytes)],
-      ],
-    },
-    {
-      title: "Gemini API Key",
-      status: gem.status,
-      rows: [
-        ["Key Tail", gem.key_tail || "—"],
-        ["HTTP Status", gem.http_status || "—"],
-      ],
-    },
-  ];
-
-  document.getElementById("google-infra-cards").innerHTML = infra
+  document.getElementById("google-infra-cards").innerHTML = [
+    { title: "Google Drive (rclone gdrive:)", mild: "mild-green", status: drive.status, rows: [["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`], ["Free Space", fmtBytes(drive.free_bytes)], ["Trashed", fmtBytes(drive.trashed_bytes)]] },
+    { title: "Gemini API Key", mild: "mild-teal", status: gem.status, rows: [["Key Tail", gem.key_tail || "—"], ["HTTP Status", gem.http_status || "—"]] },
+  ]
     .map(
       (c) => `
-      <div class="card">
-        <div class="card-top">
-          <span class="card-title">${c.title}</span>
-          <span class="pill ${pillClass(c.status)}">${c.status}</span>
-        </div>
+      <div class="card ${c.mild}">
+        <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
         ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
       </div>`
     )
@@ -449,26 +454,16 @@ function renderGflow(data) {
   pill.className = `pill ${pillClass(gf.status)}`;
   pill.textContent = `${gf.total_credits || 0} total credits · ${gf.status || "unknown"}`;
 
-  const rows = (gf.profiles || []).filter((p) =>
-    matchesQuery(`${p.profile} ${p.email} ${p.status} ${p.error || ""}`)
-  );
+  const rows = (gf.profiles || []).filter((p) => matchesQuery(`${p.profile} ${p.email} ${p.status} ${p.error || ""}`));
   document.querySelector("#gflow-table tbody").innerHTML = rows
     .map(
       (p) => `
       <tr>
-        <td><strong>${p.profile}</strong> ${p.is_default ? '<span class="pill">default</span>' : ""}</td>
+        <td><strong>${p.profile}</strong> ${p.is_default ? '<span class="pill pill-teal">default</span>' : ""}</td>
         <td>${p.email || "—"}</td>
         <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
         <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
-        <td class="muted">
-          ${
-            p.authenticated
-              ? p.sku
-                ? `SKU: ${p.sku}`
-                : "Ready"
-              : `<button class="btn btn-fix" onclick="triggerFix('gflow','${p.profile}','gflow auth open --profile ${p.profile}')">⚡ Fix Auth</button> <span>${p.error || ""}</span>`
-          }
-        </td>
+        <td class="muted">${p.authenticated ? (p.sku ? `SKU: ${p.sku}` : "Ready") : `<button class="btn btn-fix" onclick="triggerFix('gflow','${p.profile}','gflow auth open --profile ${p.profile}')">⚡ Fix Auth</button> <span>${p.error || ""}</span>`}</td>
       </tr>`
     )
     .join("");
@@ -483,67 +478,38 @@ function renderFlowMusic(data) {
   const stems = fm.studio_music_stems || {};
 
   const cards = [
-    ...sunoAccts.map((s) => ({
+    ...sunoAccts.map((s, i) => ({
       title: `Suno ${s.handle}`,
+      mild: i % 2 === 0 ? "mild-violet" : "mild-teal",
       status: s.status,
-      rows: [
-        ["Google Account", s.email],
-        ["Credits Left", s.credits_left != null ? fmtNum(s.credits_left) : "—"],
-        ["Plan", s.plan || "—"],
-        ["Status Note", s.note || "—"],
-      ],
+      rows: [["Google Account", s.email], ["Credits Left", s.credits_left != null ? fmtNum(s.credits_left) : "—"], ["Plan", s.plan || "—"], ["Status Note", s.note || "—"]],
     })),
-    {
-      title: "Google Flow Music & Audio",
-      status: pool.active_profiles > 0 ? "ok" : "warn",
-      rows: [
-        ["Shared Flow Credits", fmtNum(pool.shared_credits)],
-        ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`],
-        ["gflow audio SFX", `${fmtNum(sfx.elevenlabs_remaining_chars)} EL chars`],
-      ],
-    },
-    {
-      title: "Suno Catalog & 4-Stem WAVs",
-      status: stems.all_present ? "ok" : "warn",
-      rows: [
-        ["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)],
-        ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)],
-        ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"],
-      ],
-    },
+    { title: "Google Flow Music & Audio", mild: "mild-green", status: pool.active_profiles > 0 ? "ok" : "warn", rows: [["Shared Flow Credits", fmtNum(pool.shared_credits)], ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`], ["gflow audio SFX", `${fmtNum(sfx.elevenlabs_remaining_chars)} EL chars`]] },
+    { title: "Suno Catalog & 4-Stem WAVs", mild: "mild-teal", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
   ];
 
   document.getElementById("flow-music-cards").innerHTML = cards
     .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
     .map(
       (c) => `
-      <div class="card">
-        <div class="card-top">
-          <span class="card-title">${c.title}</span>
-          <span class="pill ${pillClass(c.status)}">${c.status}</span>
-        </div>
+      <div class="card ${c.mild}">
+        <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
         ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
       </div>`
     )
     .join("");
 }
 
-function renderElevenLabs(data, browserOverrides = []) {
+function renderElevenLabs(data, elAccounts) {
   const el = data.elevenlabs || {};
-  const accounts = [...(el.accounts || [])];
-  for (const ov of browserOverrides) {
-    const idx = accounts.findIndex((a) => a.key_tail === ov.key_tail);
-    if (idx >= 0) accounts[idx] = { ...accounts[idx], ...ov };
-    else accounts.push(ov);
-  }
-
-  const filtered = accounts.filter((a) => matchesQuery(`${a.label} ${a.tier} ${a.key_tail}`));
+  const filtered = elAccounts.filter((a) => matchesQuery(`${a.label} ${a.tier} ${a.key_tail}`));
   document.getElementById("elevenlabs-cards").innerHTML = filtered
-    .map((a) => {
+    .map((a, i) => {
       const pct = Number(a.used_pct || 0);
       const barCls = pct >= 95 ? "bad" : pct >= 80 ? "warn" : "";
+      const mild = i === 0 ? "mild-green" : "mild-violet";
       return `
-        <div class="card">
+        <div class="card ${mild}">
           <div class="card-top">
             <span class="card-title">${a.label}</span>
             <span class="pill ${pillClass(a.status)}">${a.status}${a.browser_live ? " · live" : ""}</span>
@@ -570,18 +536,7 @@ function renderElevenLabs(data, browserOverrides = []) {
       <table class="data-table">
         <thead><tr><th>Priority</th><th>Channel</th><th>Episode</th><th>Est. Chars</th><th>Status</th></tr></thead>
         <tbody>
-          ${actions
-            .map(
-              (x) => `
-            <tr>
-              <td>P${x.priority}</td>
-              <td>${x.channel || "—"}</td>
-              <td>${x.title_ta || x.id}</td>
-              <td>${fmtNum(x.estimated_chars)}</td>
-              <td><span class="pill pill-warn">${x.status}</span></td>
-            </tr>`
-            )
-            .join("")}
+          ${actions.map((x) => `<tr><td>P${x.priority}</td><td>${x.channel || "—"}</td><td>${x.title_ta || x.id}</td><td>${fmtNum(x.estimated_chars)}</td><td><span class="pill pill-violet">${x.status}</span></td></tr>`).join("")}
         </tbody>
       </table>
     </div>`;
@@ -589,31 +544,16 @@ function renderElevenLabs(data, browserOverrides = []) {
 
 function renderYouTube(data) {
   const g = data.google || {};
-  const channels = (g.youtube_channels || []).filter((c) =>
-    matchesQuery(`${c.handle} ${c.title} ${c.account}`)
-  );
+  const channels = (g.youtube_channels || []).filter((c) => matchesQuery(`${c.handle} ${c.title} ${c.account}`));
   const totalSubs = channels.reduce((s, c) => s + Number(c.subscribers || 0), 0);
   const totalViews = channels.reduce((s, c) => s + Number(c.total_views || 0), 0);
   document.getElementById("yt-totals-pill").textContent = `${fmtNum(totalSubs)} subs · ${fmtNum(totalViews)} total views`;
 
   document.querySelector("#channels-table tbody").innerHTML = channels
-    .map(
-      (c) => `
-      <tr>
-        <td><strong>${c.title}</strong></td>
-        <td><code>${c.handle}</code></td>
-        <td>${c.account}</td>
-        <td><strong>${fmtNum(c.subscribers)}</strong></td>
-        <td><strong>${fmtNum(c.total_views)}</strong></td>
-        <td>${fmtNum(c.video_count)}</td>
-        <td><a href="${c.studio_url}" target="_blank" rel="noopener">Open Studio ↗</a></td>
-      </tr>`
-    )
+    .map((c) => `<tr><td><strong>${c.title}</strong></td><td><code>${c.handle}</code></td><td>${c.account}</td><td><strong>${fmtNum(c.subscribers)}</strong></td><td><strong>${fmtNum(c.total_views)}</strong></td><td>${fmtNum(c.video_count)}</td><td><a href="${c.studio_url}" target="_blank" rel="noopener">Open Studio ↗</a></td></tr>`)
     .join("");
 
-  const tokens = (g.youtube_tokens || []).filter((t) =>
-    matchesQuery(`${t.name} ${t.channel_title || ""} ${t.status}`)
-  );
+  const tokens = (g.youtube_tokens || []).filter((t) => matchesQuery(`${t.name} ${t.channel_title || ""} ${t.status}`));
   document.querySelector("#tokens-table tbody").innerHTML = tokens
     .map(
       (t) => `
@@ -623,11 +563,7 @@ function renderYouTube(data) {
         <td>${t.expiry ? t.expiry.slice(0, 10) : "—"}</td>
         <td>
           <span class="pill ${pillClass(t.status)}">${t.status}</span>
-          ${
-            t.status === "error"
-              ? `<button class="btn btn-fix" onclick="triggerFix('youtube_token','${t.name}','python3 tools/quota_rotator.py --authorize')">⚡ Fix Auth</button>`
-              : ""
-          }
+          ${t.status === "error" ? `<button class="btn btn-fix" onclick="triggerFix('youtube_token','${t.name}','python3 tools/quota_rotator.py --authorize')">⚡ Fix Auth</button>` : ""}
         </td>
       </tr>`
     )
@@ -652,13 +588,20 @@ async function renderAll(data) {
       // ignore offline error
     }
   }
-  renderKPIs(data);
+  const elAccounts = [...((data.elevenlabs || {}).accounts || [])];
+  for (const ov of overrides) {
+    const idx = elAccounts.findIndex((a) => a.key_tail === ov.key_tail);
+    if (idx >= 0) elAccounts[idx] = { ...elAccounts[idx], ...ov };
+    else elAccounts.push(ov);
+  }
+
+  renderAllKPIs(data, elAccounts);
+  renderCharts(data, elAccounts);
   renderReadinessAlerts(data);
-  renderCharts(data);
   renderGoogleAI(data);
   renderGflow(data);
   renderFlowMusic(data);
-  renderElevenLabs(data, overrides);
+  renderElevenLabs(data, elAccounts);
   renderYouTube(data);
   applyTabVisibility();
 }

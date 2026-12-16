@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shishyan AI Operations — Cloud, Flow, Music &amp; Voice Quota Console</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e3a8a'/%3E%3Cpath d='M9 21V13l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d9488'/%3E%3Cpath d='M9 21V13l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -16,7 +16,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2L2 7l10 5 10-5-10-5z"/>
             <path d="M2 17l10 5 10-5"/>
             <path d="M2 12l10 5 10-5"/>
@@ -32,13 +32,13 @@
       </div>
 
       <div class="actions">
-        <span id="last-updated" class="pill pill-muted">Loading…</span>
+        <span id="last-updated" class="pill pill-teal">Loading…</span>
         <button id="btn-local-bridge" class="btn btn-secondary" title="Fetch live data from local bridge http://127.0.0.1:8787/api/status">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
           Local Sync
         </button>
         <button id="btn-byo-el" class="btn btn-primary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           Add ElevenLabs Key
         </button>
       </div>
@@ -48,14 +48,11 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- Top KPI Strip -->
-    <section class="kpi-grid" id="kpi-grid"></section>
-
-    <!-- Navigation Tabs + Search -->
+    <!-- 1. TABS AT THE TOP -->
     <nav class="tabs" aria-label="Dashboard tabs">
       <button class="tab active" data-tab="overview">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-        Executive Overview
+        Overview
       </button>
       <button class="tab" data-tab="google-ai">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
@@ -77,73 +74,62 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
         YouTube Network
       </button>
-      <input id="search-input" class="search-input" type="search" placeholder="Search accounts, channels, projects…" />
+      <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- TAB: OVERVIEW & AGENT READINESS -->
+    <!-- TAB: OVERVIEW (Metrics -> Charts -> Report) -->
     <section class="tab-panel" data-tab-panel="overview">
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>Agent Operations &amp; Readiness Alerts</h2>
-            <p class="panel-sub">Real-time operational health across compute, media credits, voiceover, and API quotas</p>
-          </div>
-          <span id="readiness-pill" class="pill pill-ok">Checking…</span>
-        </div>
-        <div id="readiness-alerts" class="card-grid"></div>
-      </div>
+      <section class="kpi-grid" id="kpi-overview"></section>
 
       <div class="charts-grid">
-        <div class="panel chart-card">
-          <div class="panel-header">
-            <div>
-              <h2>1. Google Drive Storage Capacity</h2>
-              <p class="panel-sub">20 TB Workspace storage utilization</p>
-            </div>
-          </div>
+        <div class="panel chart-card accent-teal">
+          <div class="panel-header"><div><h2>1. Google Drive &amp; Cloud AI</h2><p class="panel-sub">20 TB Drive capacity</p></div></div>
           <div class="chart-wrap"><canvas id="chart-drive"></canvas></div>
         </div>
-
-        <div class="panel chart-card">
-          <div class="panel-header">
-            <div>
-              <h2>2. Google Flow (<code>gflow</code>) Credits</h2>
-              <p class="panel-sub">Available generation credits by account</p>
-            </div>
-          </div>
+        <div class="panel chart-card accent-violet">
+          <div class="panel-header"><div><h2>2. Google Flow (<code>gflow</code>) Credits</h2><p class="panel-sub">Available credits by profile</p></div></div>
           <div class="chart-wrap"><canvas id="chart-gflow"></canvas></div>
         </div>
-
-        <div class="panel chart-card">
-          <div class="panel-header">
-            <div>
-              <h2>3. ElevenLabs Character Allocation</h2>
-              <p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p>
-            </div>
-          </div>
+        <div class="panel chart-card accent-green">
+          <div class="panel-header"><div><h2>3. ElevenLabs Character Pool</h2><p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p></div></div>
           <div class="chart-wrap"><canvas id="chart-elevenlabs"></canvas></div>
         </div>
-
-        <div class="panel chart-card">
-          <div class="panel-header">
-            <div>
-              <h2>4. YouTube Network Reach</h2>
-              <p class="panel-sub">Total views &amp; subscribers across 7 channels</p>
-            </div>
-          </div>
+        <div class="panel chart-card accent-teal">
+          <div class="panel-header"><div><h2>4. YouTube Network Reach</h2><p class="panel-sub">Views &amp; subscribers across 7 channels</p></div></div>
           <div class="chart-wrap"><canvas id="chart-youtube"></canvas></div>
         </div>
       </div>
-    </section>
 
-    <!-- TAB 1: GOOGLE AI & COLAB / CLOUD -->
-    <section class="tab-panel hidden" data-tab-panel="google-ai">
-      <div class="panel">
+      <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Google Colab GPU Compute &amp; Active Runtimes</h2>
-            <p class="panel-sub">Compute unit balance, hourly burn rate, active L4/T4 assignments &amp; account mapping</p>
+            <h2>Agent Operations Readiness Report</h2>
+            <p class="panel-sub">Immediate bottlenecks &amp; 1-click auth/fix triggers</p>
           </div>
+          <span id="readiness-pill" class="pill pill-green">Checking…</span>
+        </div>
+        <div id="readiness-alerts" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: GOOGLE AI & CLOUD (Metrics -> Charts -> Report) -->
+    <section class="tab-panel hidden" data-tab-panel="google-ai">
+      <section class="kpi-grid" id="kpi-google-ai"></section>
+
+      <div class="charts-grid">
+        <div class="panel chart-card accent-teal">
+          <div class="panel-header"><div><h2>Colab GPU Compute Units</h2><p class="panel-sub">Balance &amp; hourly burn rate across accounts</p></div></div>
+          <div class="chart-wrap"><canvas id="chart-colab-tab"></canvas></div>
+        </div>
+        <div class="panel chart-card accent-green">
+          <div class="panel-header"><div><h2>Google Drive &amp; Cloud Quota</h2><p class="panel-sub">Workspace Drive storage breakdown</p></div></div>
+          <div class="chart-wrap"><canvas id="chart-drive-tab"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel accent-teal">
+        <div class="panel-header">
+          <div><h2>Colab Active GPUs &amp; Account Allocation Report</h2><p class="panel-sub">Hardware assignments and compute balances</p></div>
           <span id="colab-summary-pill" class="pill">—</span>
         </div>
         <div id="colab-sessions-cards" class="card-grid"></div>
@@ -151,17 +137,7 @@
           <h3>Google Accounts — Colab GPU Allocation</h3>
           <div class="table-wrap">
             <table class="data-table" id="colab-accounts-table">
-              <thead>
-                <tr>
-                  <th>Account</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Compute Units</th>
-                  <th>Burn Rate</th>
-                  <th>Active GPUs</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Compute Units</th><th>Burn Rate</th><th>Active GPUs</th><th>Status</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -169,142 +145,106 @@
       </div>
 
       <div class="split-grid">
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Google Cloud Console Projects</h2>
-              <p class="panel-sub">YouTube Data API v3 Quota Pool (10,000 units/day each)</p>
-            </div>
-          </div>
+        <div class="panel accent-violet">
+          <div class="panel-header"><div><h2>Google Cloud Console Projects</h2><p class="panel-sub">YouTube Data API v3 Quota Pool (10,000 units/day each)</p></div></div>
           <div class="table-wrap">
             <table class="data-table" id="projects-table">
-              <thead>
-                <tr>
-                  <th>Project ID</th>
-                  <th>Client Type</th>
-                  <th>Daily Quota</th>
-                  <th>Status</th>
-                  <th>Console</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Project ID</th><th>Client Type</th><th>Daily Quota</th><th>Status</th><th>Console</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
         </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Google Drive &amp; Gemini API</h2>
-              <p class="panel-sub">Workspace Drive storage and Gemini API key health</p>
-            </div>
-          </div>
+        <div class="panel accent-green">
+          <div class="panel-header"><div><h2>Google Drive &amp; Gemini API Report</h2><p class="panel-sub">Storage &amp; API key health</p></div></div>
           <div id="google-infra-cards" class="card-grid"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: GOOGLE FLOW (GFLOW) -->
+    <!-- TAB 2: GOOGLE FLOW (Metrics -> Charts -> Report) -->
     <section class="tab-panel hidden" data-tab-panel="gflow">
-      <div class="panel">
+      <section class="kpi-grid" id="kpi-gflow"></section>
+
+      <div class="panel chart-card accent-violet">
+        <div class="panel-header"><div><h2>Google Flow Credits by Profile</h2><p class="panel-sub">Active credit distribution</p></div></div>
+        <div class="chart-wrap"><canvas id="chart-gflow-tab"></canvas></div>
+      </div>
+
+      <div class="panel accent-teal">
         <div class="panel-header">
-          <div>
-            <h2>Google Flow (<code>gflow</code>) Profiles &amp; Credits</h2>
-            <p class="panel-sub">Managed Flow accounts (<code>gurukuladesam</code>, <code>nagaraj957</code>, <code>sashanaga</code>, <code>shishyan</code>, <code>influenzian</code>)</p>
-          </div>
+          <div><h2>Google Flow (<code>gflow</code>) Profiles Report</h2><p class="panel-sub">Auth status, credit balances &amp; 1-click Fix Auth</p></div>
           <span id="gflow-summary-pill" class="pill">—</span>
         </div>
         <div class="table-wrap">
           <table class="data-table" id="gflow-table">
-            <thead>
-              <tr>
-                <th>Profile</th>
-                <th>Google Account</th>
-                <th>Status</th>
-                <th>Credits</th>
-                <th>Notes / Remediation</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Profile</th><th>Google Account</th><th>Status</th><th>Credits</th><th>Notes / Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: FLOW MUSIC & SUNO -->
+    <!-- TAB 3: FLOW MUSIC & SUNO (Metrics -> Charts -> Report) -->
     <section class="tab-panel hidden" data-tab-panel="flow-music">
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>Flow Music, Suno Accounts &amp; Studio Audio</h2>
-            <p class="panel-sub">Suno <code>@gurukuladesam</code> &amp; <code>@shishyan</code>, Google Flow Music pool, <code>gflow audio</code> &amp; 4-stem WAVs</p>
-          </div>
-        </div>
+      <section class="kpi-grid" id="kpi-flow-music"></section>
+
+      <div class="panel chart-card accent-violet">
+        <div class="panel-header"><div><h2>Music &amp; Audio Resource Readiness</h2><p class="panel-sub">Suno catalog, Flow Music pool &amp; 4-stem WAV availability</p></div></div>
+        <div class="chart-wrap"><canvas id="chart-music-tab"></canvas></div>
+      </div>
+
+      <div class="panel accent-green">
+        <div class="panel-header"><div><h2>Suno Accounts &amp; Flow Music Report</h2><p class="panel-sub">Suno <code>@gurukuladesam</code> &amp; <code>@shishyan</code>, Flow Music pool, <code>gflow audio</code> &amp; 4-stem WAVs</p></div></div>
         <div id="flow-music-cards" class="card-grid"></div>
       </div>
     </section>
 
-    <!-- TAB 4: ELEVENLABS -->
+    <!-- TAB 4: ELEVENLABS (Metrics -> Charts -> Report) -->
     <section class="tab-panel hidden" data-tab-panel="elevenlabs">
-      <div class="panel">
+      <section class="kpi-grid" id="kpi-elevenlabs"></section>
+
+      <div class="panel chart-card accent-green">
         <div class="panel-header">
-          <div>
-            <h2>ElevenLabs TTS &amp; Voiceover Quotas</h2>
-            <p class="panel-sub">Primary: <strong>GuruKulaDesam</strong> · Secondary: <strong>ShishyanTM</strong> · Live <code>/v1/user/subscription</code></p>
-          </div>
+          <div><h2>ElevenLabs Character Usage vs Remaining</h2><p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p></div>
           <button id="btn-refresh-el-browser" class="btn btn-sm btn-secondary">⟳ Live-Check Browser Keys</button>
         </div>
-        <div id="elevenlabs-cards" class="card-grid"></div>
         <div class="chart-wrap chart-wrap-sm"><canvas id="chart-elevenlabs-bars"></canvas></div>
+      </div>
+
+      <div class="panel accent-teal">
+        <div class="panel-header"><div><h2>ElevenLabs Accounts &amp; Pending Episode Queue Report</h2><p class="panel-sub">Live <code>/v1/user/subscription</code> balances</p></div></div>
+        <div id="elevenlabs-cards" class="card-grid"></div>
         <div id="pending-queue-wrap" class="subpanel"></div>
       </div>
     </section>
 
-    <!-- TAB 5: YOUTUBE CHANNELS & OAUTH -->
+    <!-- TAB 5: YOUTUBE NETWORK (Metrics -> Charts -> Report) -->
     <section class="tab-panel hidden" data-tab-panel="youtube">
-      <div class="panel">
+      <section class="kpi-grid" id="kpi-youtube"></section>
+
+      <div class="panel chart-card accent-teal">
+        <div class="panel-header"><div><h2>YouTube Channels — Total Views &amp; Subscribers</h2><p class="panel-sub">Logarithmic comparison across all 7 network channels</p></div></div>
+        <div class="chart-wrap"><canvas id="chart-youtube-tab"></canvas></div>
+      </div>
+
+      <div class="panel accent-violet">
         <div class="panel-header">
-          <div>
-            <h2>YouTube Network Channels (Subscriptions, Views &amp; Videos)</h2>
-            <p class="panel-sub">Live channel analytics across all 7 channels</p>
-          </div>
-          <span id="yt-totals-pill" class="pill pill-ok">—</span>
+          <div><h2>YouTube Network Channels Report</h2><p class="panel-sub">Subscriptions, total views, videos &amp; Studio links</p></div>
+          <span id="yt-totals-pill" class="pill pill-green">—</span>
         </div>
         <div class="table-wrap">
           <table class="data-table" id="channels-table">
-            <thead>
-              <tr>
-                <th>Channel</th>
-                <th>Handle</th>
-                <th>Google Account</th>
-                <th>Subscribers</th>
-                <th>Total Views</th>
-                <th>Videos</th>
-                <th>Studio</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Channel</th><th>Handle</th><th>Google Account</th><th>Subscribers</th><th>Total Views</th><th>Videos</th><th>Studio</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>YouTube OAuth Token Health</h2>
-            <p class="panel-sub">Refresh token &amp; per-credential quota status</p>
-          </div>
-        </div>
+      <div class="panel accent-green">
+        <div class="panel-header"><div><h2>YouTube OAuth Token Health Report</h2><p class="panel-sub">Refresh token status &amp; 1-click Fix Auth</p></div></div>
         <div class="table-wrap">
           <table class="data-table" id="tokens-table">
-            <thead>
-              <tr>
-                <th>Token File</th>
-                <th>Channel</th>
-                <th>Expiry</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Token File</th><th>Channel</th><th>Expiry</th><th>Status &amp; Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
