@@ -352,14 +352,17 @@ function renderAllKPIs(data, elAccounts) {
   const proCount = wsGemAccts.filter((a) => a.plan === "Pro").length;
   const freeCount = wsGemAccts.filter((a) => a.plan === "Free").length;
 
+  const okTokensOv = (g.youtube_tokens || []).filter((t) => t.status === "ok").length;
+  const totalTokensOv = (g.youtube_tokens || []).length;
+  const elRunwayEps = Math.floor(Number(el.total_remaining_chars || 0) / 3500);
+
   renderKpiStrip("kpi-overview", [
-    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, theme: "theme-violet", value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
-    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, theme: "theme-sky", value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
-    { label: "3. Colab GPU Credits", icon: ICONS.cpu, theme: "theme-teal", value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
-    { label: "4. Google Flow (Video)", icon: ICONS.flow, theme: "theme-rose", value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active · Video & Media` },
-    { label: "5. Suno Music", icon: ICONS.music, theme: "theme-amber", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, theme: "theme-green", value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
-    { label: "7. YouTube Network", icon: ICONS.yt, theme: "theme-red", value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    { label: "1. Brain (Gemini)", icon: ICONS.sparkle, theme: "theme-violet", value: `${fmtNum(totalGemCredits)} credits`, meta: `${ultraCount} Ultra (5h) · ${proCount} Pro (5h) · ${freeCount} Free (7d)` },
+    { label: "2. Voice (ElevenLabs)", icon: ICONS.mic, theme: "theme-green", value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `~${fmtNum(elRunwayEps)} episodes runway · Resets ${elAccounts[0]?.reset_ist || "—"}` },
+    { label: "3. Visuals (Flow)", icon: ICONS.flow, theme: "theme-rose", value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles auth'd · Video & Image` },
+    { label: "4. Compute (Colab)", icon: ICONS.cpu, theme: "theme-teal", value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
+    { label: "5. Publish (YouTube)", icon: ICONS.yt, theme: "theme-red", value: `${okTokensOv}/${totalTokensOv} tokens OK`, meta: `${availProjects}/${projects.length} API projects (${fmtNum(availProjects * 10000)} units/day)` },
+    { label: "6. Music (Suno)", icon: ICONS.music, theme: "theme-amber", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"} · Drive ${fmtBytes(drive.free_bytes)} free` },
   ]);
 
   // Gemini Usage KPIs

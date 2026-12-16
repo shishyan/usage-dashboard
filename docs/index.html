@@ -46,48 +46,59 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- 1. TABS AT THE TOP -->
+    <!-- 1. TABS AT THE TOP (Ordered by Autonomous Video Production Pipeline) -->
     <nav class="tabs" aria-label="Dashboard tabs">
       <button class="tab active" data-tab="overview">
         <span class="tab-icon icon-overview"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-        Overview
+        Mission Control
       </button>
       <button class="tab" data-tab="gemini">
         <span class="tab-icon icon-gemini"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg></span>
-        Gemini Usage
-      </button>
-      <button class="tab" data-tab="google-ai">
-        <span class="tab-icon icon-cloud"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
-        Google AI &amp; Cloud
-      </button>
-      <button class="tab" data-tab="gflow">
-        <span class="tab-icon icon-flow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
-        Google Flow
-      </button>
-      <button class="tab" data-tab="suno">
-        <span class="tab-icon icon-suno"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-        Suno
+        1. Brain (Gemini)
       </button>
       <button class="tab" data-tab="elevenlabs">
         <span class="tab-icon icon-elevenlabs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
-        ElevenLabs
+        2. Voice (ElevenLabs)
+      </button>
+      <button class="tab" data-tab="gflow">
+        <span class="tab-icon icon-flow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
+        3. Visuals (Flow)
+      </button>
+      <button class="tab" data-tab="google-ai">
+        <span class="tab-icon icon-cloud"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
+        4. Compute (Colab)
       </button>
       <button class="tab" data-tab="youtube">
         <span class="tab-icon icon-youtube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
-        YouTube Network
+        5. Publish (YouTube)
+      </button>
+      <button class="tab" data-tab="suno">
+        <span class="tab-icon icon-suno"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+        6. Music (Suno)
       </button>
       <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- TAB: OVERVIEW (KPIs -> Grid Metrics -> Readiness -> Charts Below) -->
+    <!-- TAB: MISSION CONTROL (Pre-Flight KPIs -> Blockers & Approvals -> Gemini/Antigravity Accounts -> Charts Below) -->
     <section class="tab-panel" data-tab-panel="overview">
       <section class="kpi-grid" id="kpi-overview"></section>
+
+      <div class="panel accent-teal">
+        <div class="panel-header">
+          <div>
+            <h2>Autonomous Agent Blockers &amp; Approvals</h2>
+            <p class="panel-sub">Fix quota &amp; auth issues here first so Gemini agents build and publish episodes without interruption</p>
+          </div>
+          <span id="readiness-pill" class="pill pill-green">Checking…</span>
+        </div>
+        <div id="readiness-alerts" class="card-grid"></div>
+      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Workspace Gemini &amp; Antigravity Credits (Ultra ₹6,500 · Pro · Free)</h2>
-            <p class="panel-sub">All 7 Google accounts · 5h rolling reset (Ultra/Pro) &amp; Weekly reset (Free) · Click timer to track live 5h/7d cooldown</p>
+            <h2>Workspace Gemini &amp; Antigravity Accounts (Ultra ₹6,500 · Pro · Free)</h2>
+            <p class="panel-sub">Active brain capacity · 5h rolling reset (Ultra/Pro) &amp; Weekly reset (Free) · Click timer to track live cooldown</p>
           </div>
           <span id="overview-gemini-pill" class="pill pill-teal">—</span>
         </div>
@@ -97,17 +108,6 @@
             <tbody></tbody>
           </table>
         </div>
-      </div>
-
-      <div class="panel accent-teal">
-        <div class="panel-header">
-          <div>
-            <h2>Agent Operations Readiness Report</h2>
-            <p class="panel-sub">Immediate bottlenecks &amp; 1-click auth/fix triggers</p>
-          </div>
-          <span id="readiness-pill" class="pill pill-green">Checking…</span>
-        </div>
-        <div id="readiness-alerts" class="card-grid"></div>
       </div>
 
       <div class="charts-grid">
@@ -304,9 +304,19 @@
       </div>
     </section>
 
-    <!-- TAB: YOUTUBE NETWORK (KPIs -> Tables -> Charts Below) -->
+    <!-- TAB: 5. PUBLISH (YOUTUBE) (KPIs -> OAuth Auth Blockers FIRST -> Channels -> Charts Below) -->
     <section class="tab-panel hidden" data-tab-panel="youtube">
       <section class="kpi-grid" id="kpi-youtube"></section>
+
+      <div class="panel accent-green">
+        <div class="panel-header"><div><h2>YouTube OAuth Token Health &amp; Upload Auth</h2><p class="panel-sub">Fix expired or quota-exceeded tokens here so scheduled uploads never fail</p></div></div>
+        <div class="table-wrap">
+          <table class="data-table" id="tokens-table">
+            <thead><tr><th>Token File</th><th>Channel</th><th>Expiry</th><th>Status &amp; Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
@@ -316,16 +326,6 @@
         <div class="table-wrap">
           <table class="data-table" id="channels-table">
             <thead><tr><th>Channel</th><th>Handle</th><th>Google Account</th><th>Subscribers</th><th>Total Views</th><th>Videos</th><th>Studio</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel accent-green">
-        <div class="panel-header"><div><h2>YouTube OAuth Token Health Report</h2><p class="panel-sub">Refresh token status &amp; 1-click Fix Auth</p></div></div>
-        <div class="table-wrap">
-          <table class="data-table" id="tokens-table">
-            <thead><tr><th>Token File</th><th>Channel</th><th>Expiry</th><th>Status &amp; Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
