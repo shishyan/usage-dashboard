@@ -30,15 +30,15 @@
       </div>
 
       <div class="actions">
-        <span id="live-mode-pill" class="pill pill-ok" title="Auto-refreshes every 15s via Local Bridge or 30s via Cloud Snapshot">● Live</span>
+        <span id="live-mode-pill" class="pill pill-ok" title="Updates automatically every hour">● Updates Hourly</span>
         <span id="last-updated" class="pill pill-teal">Loading…</span>
-        <button id="btn-local-bridge" class="btn btn-secondary" title="Fetch live data from local bridge http://127.0.0.1:8787/api/status">
+        <button id="btn-local-bridge" class="btn btn-secondary" title="Refresh usage snapshot now">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-          Local Sync
+          Refresh Now
         </button>
-        <button id="btn-byo-el" class="btn btn-primary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
+        <button id="btn-byo-el" class="btn btn-secondary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-          Add ElevenLabs Key
+          ElevenLabs Key
         </button>
       </div>
     </div>
@@ -50,8 +50,8 @@
     <!-- 1. PURPOSE-DRIVEN TABS AT THE TOP -->
     <nav class="tabs" aria-label="Dashboard tabs">
       <button class="tab active" data-tab="overview">
-        <span class="tab-icon icon-overview"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-        Command &amp; Routing
+        <span class="tab-icon icon-gemini"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg></span>
+        Gemini Usage
       </button>
       <button class="tab" data-tab="weekly-limits">
         <span class="tab-icon icon-weekly"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
@@ -84,70 +84,74 @@
       <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- TAB: COMMAND & ROUTING -->
+    <!-- TAB: GEMINI USAGE (LOWEST ACCOUNTS FIRST) -->
     <section class="tab-panel" data-tab-panel="overview">
       <section class="kpi-grid" id="kpi-overview"></section>
-
-      <div class="panel accent-green">
-        <div class="panel-header">
-          <div>
-            <h2>Autonomous Agent Routing &amp; Active Account Switcher</h2>
-            <p class="panel-sub">Switch active CLI, Web Video, Studio, Voice &amp; Publishing accounts in 1 click · Agents read <code>~/.gemini/agent_routing.json</code> automatically</p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button id="btn-toggle-autofailover" class="btn btn-sm btn-secondary">⚡ Auto-Failover: ON</button>
-            <span id="routing-summary-pill" class="pill pill-ok">—</span>
-          </div>
-        </div>
-        <div id="agent-router-grid" class="router-grid"></div>
-        <p class="panel-sub" style="margin:0;">Workstation tool accounts switch &amp; authorize live above. For the Antigravity IDE host login itself, switch in the IDE's top-right Account menu guided by the 5h/Weekly headroom timers below.</p>
-      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Workspace Gemini &amp; Antigravity Credits (Ultra ₹6,500 · Pro · Free)</h2>
-            <p class="panel-sub">All 7 Google accounts · 5h rolling reset (Ultra/Pro) &amp; Weekly reset (Free) · Click timer to track live 5h/7d cooldown</p>
+            <h2>Gemini Usage by Account — Lowest Remaining First</h2>
+            <p class="panel-sub">Red rows are low on Gemini credits · Green row has the most headroom · Auto-updates every hour</p>
           </div>
           <span id="overview-gemini-pill" class="pill pill-teal">—</span>
         </div>
         <div class="table-wrap">
           <table class="data-table" id="overview-gemini-table">
-            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>AI Credits Left</th><th>Weekly Limit &amp; 7d Activity</th><th>Weekly / 5h Reset</th><th>Cooldown Timer</th></tr></thead>
+            <thead><tr><th>Usage Status</th><th>Account</th><th>Plan</th><th>Gemini Credits Left</th><th>Reset / Cooldown</th><th>Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
 
-      <div class="panel accent-teal">
-        <div class="panel-header">
-          <div>
-            <h2>Agent Operations Readiness Report</h2>
-            <p class="panel-sub">Immediate bottlenecks &amp; 1-click auth/fix triggers</p>
+      <details class="panel secondary-details">
+        <summary>Other Services &amp; Advanced Tool Routing (Colab, ElevenLabs, Suno, YouTube)</summary>
+        <div class="secondary-stack">
+          <div class="panel accent-green" style="margin:0;">
+            <div class="panel-header">
+              <div>
+                <h2>Active Tool Account Switcher</h2>
+                <p class="panel-sub">Optional 1-click routing overrides (<code>~/.gemini/agent_routing.json</code>)</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button id="btn-toggle-autofailover" class="btn btn-sm btn-secondary">⚡ Auto-Failover: ON</button>
+                <span id="routing-summary-pill" class="pill pill-ok">—</span>
+              </div>
+            </div>
+            <div id="agent-router-grid" class="router-grid"></div>
           </div>
-          <span id="readiness-pill" class="pill pill-green">Checking…</span>
-        </div>
-        <div id="readiness-alerts" class="card-grid"></div>
-      </div>
 
-      <div class="charts-grid">
-        <div class="panel chart-card accent-teal">
-          <div class="panel-header"><div><h2>1. Google Drive &amp; Cloud AI</h2><p class="panel-sub">20 TB Drive capacity</p></div></div>
-          <div class="chart-wrap"><canvas id="chart-drive"></canvas></div>
+          <div class="panel accent-teal" style="margin:0;">
+            <div class="panel-header">
+              <div>
+                <h2>System Alerts</h2>
+                <p class="panel-sub">Secondary service warnings &amp; 1-click auth triggers</p>
+              </div>
+              <span id="readiness-pill" class="pill pill-green">Checking…</span>
+            </div>
+            <div id="readiness-alerts" class="card-grid"></div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="panel chart-card accent-teal">
+              <div class="panel-header"><div><h2>1. Google Drive &amp; Cloud AI</h2><p class="panel-sub">20 TB Drive capacity</p></div></div>
+              <div class="chart-wrap"><canvas id="chart-drive"></canvas></div>
+            </div>
+            <div class="panel chart-card accent-violet">
+              <div class="panel-header"><div><h2>2. Google Flow (<code>gflow</code>) Credits</h2><p class="panel-sub">Available video/image credits by profile</p></div></div>
+              <div class="chart-wrap"><canvas id="chart-gflow"></canvas></div>
+            </div>
+            <div class="panel chart-card accent-green">
+              <div class="panel-header"><div><h2>3. ElevenLabs Character Pool</h2><p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p></div></div>
+              <div class="chart-wrap"><canvas id="chart-elevenlabs"></canvas></div>
+            </div>
+            <div class="panel chart-card accent-teal">
+              <div class="panel-header"><div><h2>4. YouTube Network Reach</h2><p class="panel-sub">Views &amp; subscribers across 7 channels</p></div></div>
+              <div class="chart-wrap"><canvas id="chart-youtube"></canvas></div>
+            </div>
+          </div>
         </div>
-        <div class="panel chart-card accent-violet">
-          <div class="panel-header"><div><h2>2. Google Flow (<code>gflow</code>) Credits</h2><p class="panel-sub">Available video/image credits by profile</p></div></div>
-          <div class="chart-wrap"><canvas id="chart-gflow"></canvas></div>
-        </div>
-        <div class="panel chart-card accent-green">
-          <div class="panel-header"><div><h2>3. ElevenLabs Character Pool</h2><p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p></div></div>
-          <div class="chart-wrap"><canvas id="chart-elevenlabs"></canvas></div>
-        </div>
-        <div class="panel chart-card accent-teal">
-          <div class="panel-header"><div><h2>4. YouTube Network Reach</h2><p class="panel-sub">Views &amp; subscribers across 7 channels</p></div></div>
-          <div class="chart-wrap"><canvas id="chart-youtube"></canvas></div>
-        </div>
-      </div>
+      </details>
     </section>
 
     <!-- TAB: AI ACCOUNTS & MODELS (Broader High-Level Summary) -->

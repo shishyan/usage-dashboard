@@ -26,7 +26,7 @@ import time
 GKD_TOOLS = GKD_REPO / "tools"
 VENV_PYTHON = "/home/shishyan/GuruKulaDesam_Local/.venv/bin/python"
 COLAB_BIN = "/home/shishyan/GuruKulaDesam_Local/.venv/bin/colab"
-REFRESH_INTERVAL_SEC = 180
+REFRESH_INTERVAL_SEC = 3600
 AGY_USAGE_PATH = Path.home() / ".gemini" / "antigravity_usage.json"
 ROUTING_PATH = Path.home() / ".gemini" / "agent_routing.json"
 ACCOUNT_EMAILS = {a["name"].lower(): a["email"] for a in KNOWN_GOOGLE_ACCOUNTS}
@@ -230,6 +230,8 @@ def _handle_switch(body: dict[str, object]) -> dict[str, object]:
 
 
 def _background_refresh_loop() -> None:
+    if _LATEST_PAYLOAD is not None:
+        time.sleep(REFRESH_INTERVAL_SEC)
     while True:
         try:
             _refresh_cache(refresh_gflow=False, probe_youtube=False)
@@ -281,17 +283,14 @@ def run_fix(fix_type: str, target: str) -> dict[str, object]:
             _refresh_cache(refresh_gflow=False, probe_youtube=False)
             return {"ok": True, "action": "renewed", "message": f"Headlessly renewed Visual CLI profile '{target}'."}
 
-        subcmd = "login" if "not_linked" in out.lower() or "no profile" in out.lower() else "open"
-        cmd = ["gflow", "auth", subcmd, "--profile", target]
-        if subcmd == "login":
-            cmd.extend(["--browser", "chrome"])
-            if target.lower() in ACCOUNT_EMAILS:
-                cmd.extend(["--account", ACCOUNT_EMAILS[target.lower()]])
+        cmd = ["gflow", "auth", "login", "--browser", "chrome", "--profile", target]
+        if target.lower() in ACCOUNT_EMAILS:
+            cmd.extend(["--account", ACCOUNT_EMAILS[target.lower()]])
         subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {
             "ok": True,
-            "action": f"browser_{subcmd}",
-            "message": f"Opened visible Chrome auth (`{' '.join(cmd)}`). Sign in, close Chrome, then click Local Sync.",
+            "action": "browser_login",
+            "message": f"Opened visible Chrome auth (`{' '.join(cmd)}`). Sign in, close Chrome, then click Refresh Now.",
         }
 
     if fix_type == "gemini_web":

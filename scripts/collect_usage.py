@@ -204,102 +204,200 @@ def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
     }
 
 
+GFLOW_CREDITS_CACHE_PATH = Path.home() / ".cache" / "usage_dashboard_gflow_cache.json"
+SEED_GFLOW_CREDITS: dict[str, dict[str, Any]] = {
+    "gurukuladesam": {"credits": 5, "email": "gurukuladesam@gmail.com", "synced_at_ist": "2026-12-16 18:37 IST"},
+    "nagaraj957": {"credits": 36, "email": "nagaraj957@gmail.com", "synced_at_ist": "2026-12-17 00:20 IST"},
+    "sashanaga": {"credits": 50, "email": "sashanaga@gmail.com", "synced_at_ist": "2026-12-16 18:37 IST"},
+    "shishyan": {"credits": 10050, "email": "shishyan@gmail.com", "synced_at_ist": "2026-12-16 18:37 IST"},
+}
+
+
+def _load_gflow_cache() -> dict[str, dict[str, Any]]:
+    cache = {k: dict(v) for k, v in SEED_GFLOW_CREDITS.items()}
+    if GFLOW_CREDITS_CACHE_PATH.exists():
+        try:
+            saved = json.loads(GFLOW_CREDITS_CACHE_PATH.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                for k, v in saved.items():
+                    if isinstance(v, dict) and v.get("credits") is not None:
+                        cache[k.lower()] = v
+        except Exception:
+            pass
+    return cache
+
+
+def _save_gflow_cache(cache: dict[str, dict[str, Any]]) -> None:
+    try:
+        GFLOW_CREDITS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        GFLOW_CREDITS_CACHE_PATH.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _parse_first_json_dict(raw: str) -> dict[str, Any] | None:
+    decoder = json.JSONDecoder()
+    pos = 0
+    while True:
+        idx = raw.find("{", pos)
+        if idx == -1:
+            return None
+        try:
+            obj, end = decoder.raw_decode(raw, idx)
+            if isinstance(obj, dict):
+                return obj
+            pos = end
+        except json.JSONDecodeError:
+            pos = idx + 1
+
+
 def collect_gflow(refresh: bool = False) -> dict[str, Any]:
-    cmd = ["gflow-headless", "credits", "list", "--json"]
-    if refresh:
-        cmd.append("--refresh")
+    """Query each configured gflow profile individually (skipping broken typo profiles) with last-known credit fallback."""
+    import signal
+
     env = os.environ.copy()
     env["GFLOW_CLI_UPDATE_CHECK"] = "0"
+    env["GFLOW_CLI_LEASE_WAIT_SECONDS"] = "15"
+    env.pop("DBUS_SESSION_BUS_ADDRESS", None)
 
-    try:
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=150 if refresh else 120,
-            env=env,
-        )
-        raw = proc.stdout.strip()
-        data = None
-        decoder = json.JSONDecoder()
-        pos = 0
-        while True:
-            idx = raw.find("{", pos)
-            if idx == -1:
-                break
+    gflow_root = Path.home() / ".local" / "share" / "gflow-cli"
+    default_prof = None
+    cfg_toml = gflow_root / "config.toml"
+    if cfg_toml.exists():
+        m = re.search(r'default_profile\s*=\s*"([^"]+)"', cfg_toml.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            default_prof = m.group(1).strip()
+
+    cache = _load_gflow_cache()
+    profiles: list[dict[str, Any]] = []
+    ok_count = 0
+    err_count = 0
+
+    for acct in KNOWN_GOOGLE_ACCOUNTS:
+        name = acct["name"]
+        nm_low = name.lower()
+        prof_dir = gflow_root / f"profile_{name}"
+        if not prof_dir.exists():
+            profiles.append(
+                {
+                    "profile": name,
+                    "email": acct["email"],
+                    "is_default": name == default_prof,
+                    "authenticated": False,
+                    "credits": None,
+                    "credits_cached": False,
+                    "credits_synced_ist": None,
+                    "subscription_credits": None,
+                    "user_paygate_tier": None,
+                    "service_tier": None,
+                    "sku": None,
+                    "status": "not_linked",
+                    "error": f"Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile {name}",
+                    "error_type": "NotConfigured",
+                }
+            )
+            continue
+
+        cmd = ["gflow-headless", "credits", "user", "--profile", name, "--json"]
+        if refresh:
+            cmd.append("--refresh")
+
+        p_obj: dict[str, Any] | None = None
+        err_msg: str | None = None
+        err_type: str | None = None
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=env,
+                start_new_session=True,
+            )
             try:
-                obj, end = decoder.raw_decode(raw, idx)
-                if isinstance(obj, dict) and "profiles" in obj:
-                    data = obj
-                    break
-                pos = end
-            except json.JSONDecodeError:
-                pos = idx + 1
+                out_s, err_s = proc.communicate(timeout=75 if refresh else 55)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                proc.communicate(timeout=5)
+                out_s, err_s = "", f"Timed out reading profile {name}"
+                err_type = "TimeoutError"
 
-        if data is not None:
-            profiles = []
-            seen_names: set[str] = set()
-            for p in data.get("profiles", []):
-                name = p.get("profile")
-                if name == "nagaraj97":
-                    continue
-                seen_names.add(str(name))
-                profiles.append(
-                    {
-                        "profile": name,
-                        "email": p.get("email"),
-                        "is_default": bool(p.get("is_default")),
-                        "authenticated": bool(p.get("authenticated")),
-                        "credits": p.get("credits"),
-                        "subscription_credits": p.get("subscription_credits"),
-                        "user_paygate_tier": p.get("user_paygate_tier"),
-                        "service_tier": p.get("service_tier"),
-                        "sku": p.get("sku"),
-                        "status": p.get("status"),
-                        "error": p.get("error"),
-                        "error_type": p.get("error_type"),
-                    }
-                )
+            parsed = _parse_first_json_dict((out_s or "").strip())
+            if parsed and parsed.get("status") == "ok":
+                p_obj = parsed
+            elif parsed and isinstance(parsed.get("error"), dict):
+                e_dict = parsed["error"]
+                err_msg = str(e_dict.get("title") or e_dict.get("detail") or "Flow error")
+                err_type = str(e_dict.get("class") or "FlowAppError")
+            elif parsed:
+                p_obj = parsed
+            else:
+                err_msg = err_msg or (err_s or "").strip()[:200] or "Unable to read Flow balance"
+                err_type = err_type or "Error"
+        except Exception as exc:
+            err_msg = str(exc)[:200]
+            err_type = "Error"
 
-            if "influenzian" not in seen_names:
-                profiles.append(
-                    {
-                        "profile": "influenzian",
-                        "email": "influenzian@gmail.com",
-                        "is_default": False,
-                        "authenticated": False,
-                        "credits": None,
-                        "subscription_credits": None,
-                        "user_paygate_tier": None,
-                        "service_tier": None,
-                        "sku": None,
-                        "status": "not_linked",
-                        "error": "Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile influenzian",
-                        "error_type": "NotConfigured",
-                    }
-                )
-
-            return {
-                "status": data.get("status", "unknown"),
-                "total_credits": data.get("total_credits", 0),
-                "count": len(profiles),
-                "profiles": profiles,
+        if p_obj and p_obj.get("authenticated") and p_obj.get("credits") is not None:
+            ok_count += 1
+            now_label = now_ist_iso()
+            cache[nm_low] = {
+                "credits": int(p_obj["credits"]),
+                "email": p_obj.get("email") or acct["email"],
+                "synced_at_ist": now_label,
             }
-        return {
-            "status": "error",
-            "total_credits": 0,
-            "count": 0,
-            "profiles": [],
-            "error": proc.stderr.strip()[:300] or "No JSON output from gflow-headless",
-        }
-    except Exception as exc:
-        return {
-            "status": "error",
-            "total_credits": 0,
-            "count": 0,
-            "profiles": [],
-            "error": str(exc),
-        }
+            profiles.append(
+                {
+                    "profile": name,
+                    "email": p_obj.get("email") or acct["email"],
+                    "is_default": bool(p_obj.get("is_default")) or (name == default_prof),
+                    "authenticated": True,
+                    "credits": int(p_obj["credits"]),
+                    "credits_cached": False,
+                    "credits_synced_ist": now_label,
+                    "subscription_credits": p_obj.get("subscription_credits"),
+                    "user_paygate_tier": p_obj.get("user_paygate_tier"),
+                    "service_tier": p_obj.get("service_tier"),
+                    "sku": p_obj.get("sku"),
+                    "status": "ok",
+                    "error": None,
+                    "error_type": None,
+                }
+            )
+        else:
+            err_count += 1
+            cached_entry = cache.get(nm_low)
+            profiles.append(
+                {
+                    "profile": name,
+                    "email": acct["email"],
+                    "is_default": name == default_prof,
+                    "authenticated": False,
+                    "credits": cached_entry.get("credits") if cached_entry else None,
+                    "credits_cached": bool(cached_entry and cached_entry.get("credits") is not None),
+                    "credits_synced_ist": cached_entry.get("synced_at_ist") if cached_entry else None,
+                    "subscription_credits": None,
+                    "user_paygate_tier": None,
+                    "service_tier": None,
+                    "sku": None,
+                    "status": "reauth_needed" if err_type == "FlowAppError" else "error",
+                    "error": err_msg or (p_obj.get("error") if p_obj else "Session needs refresh"),
+                    "error_type": err_type or (p_obj.get("error_type") if p_obj else "FlowAppError"),
+                }
+            )
+
+    _save_gflow_cache(cache)
+    total_credits = sum(int(p["credits"]) for p in profiles if isinstance(p.get("credits"), (int, float)))
+    overall_status = "ok" if (ok_count > 0 and err_count == 0) else ("partial" if (ok_count > 0 or total_credits > 0) else "error")
+    return {
+        "status": overall_status,
+        "total_credits": total_credits,
+        "count": len(profiles),
+        "profiles": profiles,
+    }
 
 
 def collect_suno_accounts(env: dict[str, str]) -> list[dict[str, Any]]:
@@ -950,7 +1048,9 @@ def collect_gemini_usage(
         plan = pinfo["plan"]
         monthly_allowance = pinfo["monthly_credits"]
         authenticated = bool(gf_prof and gf_prof.get("authenticated"))
-        credits_rem = gf_prof.get("credits") if authenticated else None
+        credits_rem = gf_prof.get("credits") if gf_prof else None
+        credits_cached = bool(gf_prof and gf_prof.get("credits_cached"))
+        credits_synced_ist = gf_prof.get("credits_synced_ist") if gf_prof else None
         used_credits = (
             max(0, monthly_allowance - int(credits_rem))
             if isinstance(credits_rem, (int, float))
@@ -1029,6 +1129,8 @@ def collect_gemini_usage(
                 "chrome_profile_dir": CHROME_PROFILE_MAP.get(nm_low),
                 "monthly_credits": monthly_allowance,
                 "remaining_credits": credits_rem,
+                "credits_cached": credits_cached,
+                "credits_synced_ist": credits_synced_ist,
                 "used_credits": used_credits,
                 "used_pct": used_pct,
                 "authenticated": authenticated,

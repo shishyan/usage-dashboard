@@ -6,6 +6,12 @@ VENV_PY="/home/shishyan/GuruKulaDesam_Local/.venv/bin/python"
 
 cd "$REPO_DIR"
 
+exec 9>/tmp/usage_dashboard_collect.lock
+if ! flock -n 9; then
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Another collector run is active; skipping."
+  exit 0
+fi
+
 # Skip if any non-status.json file is dirty so we never collide with manual edits
 dirty_other=$(git status --porcelain | grep -v 'docs/data/status.json' || true)
 if [ -n "$dirty_other" ]; then

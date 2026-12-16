@@ -20,7 +20,7 @@ const setText = (id, txt) => {
   if (el) el.textContent = txt;
 };
 
-let livePollMs = 30000;
+let livePollMs = 3600000;
 let pollTimerId = null;
 
 const TEAL = "#0d9488";
@@ -461,6 +461,27 @@ function getWorkspaceGeminiAccounts(data) {
   });
 }
 
+function classifyGeminiAccount(a) {
+  const rem = a.remaining_credits != null ? Number(a.remaining_credits) : null;
+  const monthly = Number(a.monthly_credits || 100);
+  const remPct = rem != null && monthly > 0 ? Number(((rem / monthly) * 100).toFixed(1)) : null;
+  const timers = getAgyTimers();
+  const hasCooldown = Boolean(timers[a.name] && timers[a.name] > Date.now());
+  const w = a.weekly || {};
+  const agyLow = (w.agy_5h_pct_left != null && Number(w.agy_5h_pct_left) <= 20) || (w.agy_weekly_pct_left != null && Number(w.agy_weekly_pct_left) <= 20);
+
+  if (rem == null && !a.authenticated) {
+    return { tier: "unlinked", rank: 3, isLow: false, remPct: null, rowCls: "row-unlinked", badgeHtml: `<span class="pill pill-violet">Not Linked</span>` };
+  }
+  if ((rem != null && (rem <= 55 || (remPct != null && remPct <= 5))) || hasCooldown) {
+    return { tier: "critical", rank: 0, isLow: true, remPct, rowCls: "row-low", badgeHtml: `<span class="pill pill-bad">🔴 LOW (${remPct != null ? `${remPct}%` : "Cooldown"})</span>` };
+  }
+  if ((rem != null && (rem <= 150 || (remPct != null && remPct <= 15))) || agyLow) {
+    return { tier: "low", rank: 1, isLow: true, remPct, rowCls: "row-low", badgeHtml: `<span class="pill pill-bad">🟠 LOW (${remPct != null ? `${remPct}%` : "Quota"})</span>` };
+  }
+  return { tier: "healthy", rank: 2, isLow: false, remPct, rowCls: "row-healthy", badgeHtml: `<span class="pill pill-ok">🟢 HEALTHY (${remPct != null ? `${remPct}%` : "OK"})</span>` };
+}
+
 async function fetchGeminiLive(apiKey, label) {
   const t0 = performance.now();
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
@@ -589,23 +610,57 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs: Gemini AI Credits -> Google Plan & Cloud -> Colab -> Flow -> Suno -> ElevenLabs -> YouTube
-  const wsGemAccts = getWorkspaceGeminiAccounts(data);
+  // Overview KPIs: Simplified — 100% focused on which Gemini accounts are low vs best to use
+  const wsGemAccts = getWorkspaceGeminiAccounts(data).map((a) => ({ ...a, _cls: classifyGeminiAccount(a) }));
   const totalGemCredits = wsGemAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
   const totalGemQuota = wsGemAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
-  const linkedGemAccts = wsGemAccts.filter((a) => a.authenticated).length;
+  const linkedGemAccts = wsGemAccts.filter((a) => a.authenticated || a.remaining_credits != null).length;
   const ultraCount = wsGemAccts.filter((a) => a.plan === "Ultra").length;
   const proCount = wsGemAccts.filter((a) => a.plan === "Pro").length;
   const freeCount = wsGemAccts.filter((a) => a.plan === "Free").length;
 
+  const lowGemAccts = wsGemAccts
+    .filter((a) => a._cls.isLow)
+    .sort((a, b) => Number(a.remaining_credits ?? 0) - Number(b.remaining_credits ?? 0));
+  const healthyGemAccts = wsGemAccts
+    .filter((a) => !a._cls.isLow && a.remaining_credits != null)
+    .sort((a, b) => Number(b.remaining_credits ?? 0) - Number(a.remaining_credits ?? 0));
+  const bestGemAcct = healthyGemAccts[0] || [...wsGemAccts].sort((a, b) => Number(b.remaining_credits ?? -1) - Number(a.remaining_credits ?? -1))[0];
+  const ovResetIst = gem.weekly_reset_ist || (wsGemAccts[0]?.weekly?.weekly_reset_ist) || "Mon 00:00 IST";
+
   renderKpiStrip("kpi-overview", [
-    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, theme: "theme-violet", value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
-    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, theme: "theme-sky", value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
-    { label: "3. Colab GPU Credits", icon: ICONS.cpu, theme: "theme-teal", value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
-    { label: "4. Google Flow (Video)", icon: ICONS.flow, theme: "theme-rose", value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active · Video & Media` },
-    { label: "5. Suno Music", icon: ICONS.music, theme: "theme-amber", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, theme: "theme-green", value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
-    { label: "7. YouTube Network", icon: ICONS.yt, theme: "theme-red", value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    {
+      label: "Low on Gemini Usage",
+      icon: ICONS.sparkle,
+      theme: lowGemAccts.length ? "theme-rose" : "theme-green",
+      value: lowGemAccts.length ? `${lowGemAccts.length} Account${lowGemAccts.length > 1 ? "s" : ""} Low` : "0 Low",
+      meta: lowGemAccts.length
+        ? lowGemAccts.map((a) => `${a.name} (${fmtNum(a.remaining_credits)} left)`).join(" · ")
+        : "All tracked accounts have healthy Gemini balance",
+    },
+    {
+      label: "Best Account to Use",
+      icon: ICONS.sparkle,
+      theme: "theme-green",
+      value: bestGemAcct && bestGemAcct.remaining_credits != null ? `${bestGemAcct.name} (${fmtNum(bestGemAcct.remaining_credits)})` : "—",
+      meta: bestGemAcct && bestGemAcct.remaining_credits != null
+        ? `${bestGemAcct.plan_label} · ${bestGemAcct._cls.remPct}% left of ${fmtNum(bestGemAcct.monthly_credits)}`
+        : "Link an account below",
+    },
+    {
+      label: "Total Gemini Credits Left",
+      icon: ICONS.cloud,
+      theme: "theme-violet",
+      value: `${fmtNum(totalGemCredits)} left`,
+      meta: `${linkedGemAccts} tracked · ${wsGemAccts.length - linkedGemAccts} Free unlinked`,
+    },
+    {
+      label: "Auto-Update Schedule",
+      icon: ICONS.cpu,
+      theme: "theme-teal",
+      value: "Every 1 Hour",
+      meta: `Weekly window resets ${ovResetIst}`,
+    },
   ]);
 
   // Broader AI Accounts & Models KPIs
@@ -930,42 +985,52 @@ function renderGemini(data) {
   if (acctPill) {
     acctPill.textContent = `${fmtNum(totalRem)} / ${fmtNum(totalQuota)} credits · 2 Ultra · 2 Pro · 3 Free`;
   }
+  const lowCount = wsAccts.filter((a) => classifyGeminiAccount(a).isLow).length;
   const ovPill = document.getElementById("overview-gemini-pill");
   if (ovPill) {
-    ovPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.plan === "Ultra").length} Ultra (₹6,500) · ${wsAccts.filter((a) => a.plan === "Pro").length} Pro · ${wsAccts.filter((a) => a.plan === "Free").length} Free`;
+    ovPill.className = `pill ${lowCount ? "pill-bad" : "pill-ok"}`;
+    ovPill.textContent = lowCount ? `${lowCount} account(s) low · ${fmtNum(totalRem)} total left` : `All healthy · ${fmtNum(totalRem)} total left`;
   }
 
-  // Overview (Main Page) Top Table: Workspace Gemini & Weekly Limit Details
+  // Overview (Main Page) Top Table: Sorted LOWEST remaining Gemini usage FIRST
   const ovTbody = document.querySelector("#overview-gemini-table tbody");
   if (ovTbody) {
-    ovTbody.innerHTML = filteredAccts
+    const sortedOverview = [...filteredAccts]
+      .map((a) => ({ ...a, _cls: classifyGeminiAccount(a) }))
+      .sort((a, b) => (a._cls.rank - b._cls.rank) || (Number(a.remaining_credits ?? 999999) - Number(b.remaining_credits ?? 999999)));
+    const topHealthyName = sortedOverview.filter((a) => !a._cls.isLow && a.remaining_credits != null).sort((a, b) => Number(b.remaining_credits) - Number(a.remaining_credits))[0]?.name;
+
+    ovTbody.innerHTML = sortedOverview
       .map((a) => {
         const w = a.weekly;
-        const veoBadge =
-          w.veo_status === "limit_reached"
-            ? `<span class="pill pill-sm pill-bad">Veo ${w.veo_weekly_used}/${w.veo_weekly_limit} Limit</span>`
-            : w.veo_status === "tool_unavailable"
-            ? `<span class="pill pill-sm pill-violet">Tool Off</span>`
-            : w.veo_status === "signed_out"
-            ? `<span class="pill pill-sm pill-bad">Signed Out</span>`
-            : `<span class="pill pill-sm pill-ok">Veo ${w.veo_weekly_used}/${w.veo_weekly_limit}</span>`;
+        const c = a._cls;
+        const remPct = c.remPct != null ? Math.max(2, Math.min(100, c.remPct)) : 0;
+        const barCls = c.isLow ? "bad" : "good";
+        const bestTag = a.name === topHealthyName ? ` <span class="pill pill-sm pill-ok">Best to Use</span>` : "";
+        const syncNote = a.credits_cached ? `<span class="muted" style="font-size:0.72rem;"> · cached (${a.credits_synced_ist || "last sync"})</span>` : "";
+        const creditsCell = a.remaining_credits != null
+          ? `<div style="min-width:170px;">
+               <div><span class="credits-big ${c.isLow ? "is-low" : "is-ok"}">${fmtNum(a.remaining_credits)}</span> <span class="muted">/ ${fmtNum(a.monthly_credits)}</span>${syncNote}</div>
+               <div class="progress" style="margin:5px 0 0;"><div class="progress-bar ${barCls}" style="width:${remPct}%"></div></div>
+             </div>`
+          : `<span class="muted">Not linked yet</span>`;
+        const actionCell = a.authenticated
+          ? `<button class="btn btn-secondary btn-xs" onclick="switchAccount('visual_cli','${a.name}')">✓ Use</button>`
+          : `<button class="btn btn-fix" onclick="triggerFix('gflow','${a.name}','gflow auth login --browser chrome --profile ${a.name}')">🔑 ${a.credits_cached ? "Re-Auth" : "Link"}</button>`;
+
         return `
-      <tr>
-        <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
-        <td>${a.email}</td>
+      <tr class="${c.rowCls}">
+        <td>${c.badgeHtml}${bestTag}</td>
+        <td>
+          <span class="acct-cell">${acctBadge(a.name)}<span><strong>${a.name}</strong><div class="weekly-sub">${a.email}</div></span></span>
+        </td>
         <td><span class="pill ${a.plan_badge}">${a.plan_label}</span></td>
-        <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+        <td>${creditsCell}</td>
         <td>
-          <div class="weekly-cell">
-            <span class="weekly-main">${fmtNum(w.weekly_credit_budget)}/wk · ${fmtNum(w.gflow_images_7d)} img · ${fmtNum(w.gflow_videos_7d)} vid</span>
-            <span class="weekly-sub">${veoBadge} ${w.gflow_ops_5h > 0 ? `<span class="pill pill-sm pill-teal">${w.gflow_ops_5h} ops/5h</span>` : ""}</span>
-          </div>
+          <div><strong>${a.antigravity_reset}</strong> · <span class="muted" data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></div>
+          <div style="margin-top:3px;">${renderAgyTimerCell(a.name, a.plan)}</div>
         </td>
-        <td>
-          <div><strong>${a.antigravity_reset}</strong></div>
-          <div class="weekly-sub">Wk: <span data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></div>
-        </td>
-        <td>${renderAgyTimerCell(a.name, a.plan)}</td>
+        <td>${actionCell}</td>
       </tr>`;
       })
       .join("");
@@ -1116,7 +1181,7 @@ function renderGflow(data) {
         <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
         <td>
           <div class="action-group">
-            <strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong>
+            <strong>${p.credits != null ? fmtNum(p.credits) : "—"}</strong>${p.credits_cached ? '<span class="muted" style="font-size:0.72rem;">(cached)</span>' : ""}
             ${p.authenticated && !p.is_default ? `<button class="btn btn-secondary btn-xs" onclick="switchAccount('visual_cli','${p.profile}')">✓ Set Default</button>` : ""}
           </div>
         </td>
@@ -1562,11 +1627,11 @@ function setLivePill(mode) {
   const lp = document.getElementById("live-mode-pill");
   if (!lp) return;
   if (mode === "bridge") {
-    lp.className = "pill pill-ok live-pulse";
-    lp.textContent = "● Live Bridge (15s)";
+    lp.className = "pill pill-ok";
+    lp.textContent = "● Hourly Sync (Local)";
   } else {
-    lp.className = "pill pill-teal live-pulse";
-    lp.textContent = "● Cloud Sync (30s)";
+    lp.className = "pill pill-teal";
+    lp.textContent = "● Hourly Sync (Cloud)";
   }
 }
 
@@ -1581,12 +1646,12 @@ function scheduleNextPoll() {
 async function fetchLatestStatus({ manual = false } = {}) {
   try {
     const ac = new AbortController();
-    const tid = setTimeout(() => ac.abort(), manual ? 110000 : 3500);
-    const url = manual ? `${LOCAL_BRIDGE_URL}?force=1&probe_youtube=1` : `${LOCAL_BRIDGE_URL}?t=${Date.now()}`;
+    const tid = setTimeout(() => ac.abort(), manual ? 180000 : 3500);
+    const url = manual ? `${LOCAL_BRIDGE_URL}?force=1` : `${LOCAL_BRIDGE_URL}?t=${Date.now()}`;
     const res = await fetch(url, { cache: "no-store", signal: ac.signal });
     clearTimeout(tid);
     if (res.ok) {
-      livePollMs = 15000;
+      livePollMs = 3600000;
       setLivePill("bridge");
       await renderAll(await res.json());
       return true;
@@ -1597,7 +1662,7 @@ async function fetchLatestStatus({ manual = false } = {}) {
   try {
     const res = await fetch(`data/status.json?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    livePollMs = 30000;
+    livePollMs = 3600000;
     setLivePill("cloud");
     await renderAll(await res.json());
     return true;
@@ -1638,12 +1703,12 @@ document.getElementById("search-input")?.addEventListener("input", (e) => {
 });
 
 document.getElementById("btn-local-bridge")?.addEventListener("click", async () => {
-  showAlert("Querying local bridge at http://127.0.0.1:8787/api/status …");
+  showAlert("Refreshing Gemini & account usage…");
   const ok = await fetchLatestStatus({ manual: true });
-  if (ok && livePollMs === 15000) {
-    showAlert("Refreshed live status from local workstation bridge!");
+  if (ok && document.getElementById("live-mode-pill")?.textContent?.includes("Local")) {
+    showAlert("Refreshed live usage from local workstation!");
   } else if (ok) {
-    showAlert("Local bridge not running — refreshed from Cloud Snapshot (start bridge with: python3 scripts/serve_local.py).");
+    showAlert("Refreshed latest hourly Cloud Snapshot.");
   }
 });
 

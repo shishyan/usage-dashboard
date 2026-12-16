@@ -544,3 +544,52 @@ code {
   text-decoration: underline;
 }
 .link-btn:hover { color: var(--violet); }
+
+/* LOW GEMINI USAGE HIGHLIGHT ROWS & CLEAN SECONDARY COLLAPSE */
+.data-table tbody tr.row-low {
+  background: rgba(225, 29, 72, 0.055);
+}
+.data-table tbody tr.row-low td:first-child {
+  box-shadow: inset 4px 0 0 var(--red);
+}
+.data-table tbody tr.row-healthy {
+  background: rgba(22, 163, 74, 0.04);
+}
+.data-table tbody tr.row-healthy td:first-child {
+  box-shadow: inset 4px 0 0 var(--green);
+}
+.data-table tbody tr.row-unlinked {
+  opacity: 0.72;
+}
+.credits-big {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.credits-big.is-low { color: var(--red); }
+.credits-big.is-ok { color: var(--green); }
+.progress-bar.good { background: var(--green); }
+.secondary-details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.secondary-details > summary::-webkit-details-marker { display: none; }
+.secondary-details > summary::after {
+  content: "Show ▾";
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--teal);
+}
+.secondary-details[open] > summary::after { content: "Hide ▴"; }
+.secondary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 14px;
+}
