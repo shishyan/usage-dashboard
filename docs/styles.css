@@ -482,59 +482,11 @@ code {
   .search-input { margin-left: 0; width: 100%; }
 }
 
-/* ANTIGRAVITY USAGE 4-RING CARDS */
-.agy-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
-  gap: 14px;
-}
-
-.agy-card {
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 15px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  transition: transform 0.24s var(--ease-milk), box-shadow 0.24s var(--ease-milk);
-}
-.agy-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
-
-.agy-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-.agy-sec-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text);
-  margin-top: 2px;
-}
-
-.agy-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 3px 0;
-}
-.agy-row-left { display: flex; flex-direction: column; gap: 1px; }
-.agy-row-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
-.agy-row-reset { font-size: 0.73rem; color: var(--subtle); }
-.agy-row-right { display: inline-flex; align-items: center; gap: 8px; }
-.agy-pct { font-size: 0.84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.agy-pct.pct-good { color: var(--green); }
-.agy-pct.pct-warn { color: var(--amber); }
-.agy-pct.pct-low { color: var(--red); }
-.agy-pct.pct-muted { color: var(--subtle); }
-
-.ring-svg { width: 22px; height: 22px; transform: rotate(-90deg); flex-shrink: 0; }
-.ring-bg { fill: none; stroke: #e2e8f0; stroke-width: 3.2; }
-.ring-fg { fill: none; stroke-width: 3.2; stroke-linecap: round; transition: stroke-dashoffset 0.35s var(--ease-milk); }
+/* WEEKLY LIMITS & LIVE INDICATOR */
+.weekly-cell { display: flex; flex-direction: column; gap: 4px; min-width: 155px; }
+.weekly-main { font-weight: 600; color: var(--text); font-size: 0.81rem; font-variant-numeric: tabular-nums; }
+.weekly-sub { font-size: 0.74rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill-sm { padding: 1px 7px; font-size: 0.7rem; }
+.btn-xs { padding: 2px 6px; font-size: 0.72rem; line-height: 1.3; }
+.live-pulse { animation: livePulse 2.4s ease-in-out infinite; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }

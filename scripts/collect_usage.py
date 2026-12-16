@@ -457,13 +457,13 @@ def collect_colab_usage() -> dict[str, Any]:
 
 
 WORKSPACE_ACCOUNT_PLANS: dict[str, dict[str, Any]] = {
-    "shishyan": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500},
-    "nagaraj957": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500},
-    "sashanaga": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950},
-    "gurukuladesam": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950},
-    "influenzian": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
-    "karmicgenie": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
-    "lotusnaga": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+    "shishyan": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500},
+    "nagaraj957": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500},
+    "sashanaga": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "weekly_credit_budget": 250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 1950},
+    "gurukuladesam": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "weekly_credit_budget": 250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 1950},
+    "influenzian": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+    "karmicgenie": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
+    "lotusnaga": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
 }
 
 
@@ -475,10 +475,191 @@ def infer_gemini_plan(account_name: str, profile: dict[str, Any] | None) -> dict
     if profile:
         raw = " ".join(str(profile.get(k) or "") for k in ("user_paygate_tier", "service_tier", "sku")).upper()
         if "ULTRA" in raw:
-            return {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "antigravity_reset": "5h rolling", "price_inr": 6500}
+            return {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500}
         if "PRO" in raw or "PLUS" in raw or "ONE_AI" in raw:
-            return {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "antigravity_reset": "5h rolling", "price_inr": 1950}
-    return {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "antigravity_reset": "Weekly (7d)", "price_inr": 0}
+            return {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "weekly_credit_budget": 250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 1950}
+    return {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0}
+
+
+def _fmt_utc_to_ist(ts_str: str | None) -> str | None:
+    if not ts_str:
+        return None
+    try:
+        clean = ts_str.replace("Z", "+00:00")
+        parsed = dt.datetime.fromisoformat(clean)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(IST).strftime("%Y-%m-%d %H:%M IST")
+    except Exception:
+        return None
+
+
+def collect_gemini_weekly_telemetry() -> dict[str, Any]:
+    """Collect rolling 7d/24h/5h gflow.db activity + Gemini Web Veo weekly usage & reset metadata."""
+    import sqlite3
+
+    now_ist = dt.datetime.now(IST)
+    days_ahead = (7 - now_ist.weekday()) % 7 or 7
+    next_reset = (now_ist + dt.timedelta(days=days_ahead)).replace(hour=0, minute=0, second=0, microsecond=0)
+    weekly_reset_ist = next_reset.strftime("%Y-%m-%d %H:%M IST")
+    weekly_reset_epoch_ms = int(next_reset.timestamp() * 1000)
+    iso_yr, iso_wk, _ = now_ist.isocalendar()
+    current_week_id = f"{iso_yr}-W{iso_wk:02d}"
+
+    # Source A: Live gflow.db 7d / 24h / 5h stats
+    gflow_stats: dict[str, dict[str, Any]] = {}
+    gflow_db = Path.home() / ".local" / "share" / "gflow-cli" / "gflow.db"
+    if gflow_db.exists():
+        try:
+            con = sqlite3.connect(f"file:{gflow_db}?mode=ro", uri=True)
+            for prof, kind, cnt, max_ts in con.execute(
+                """
+                SELECT profile_name, kind, COUNT(*), MAX(created_at)
+                FROM assets
+                WHERE created_at >= datetime('now', '-7 days')
+                GROUP BY profile_name, kind
+                """
+            ).fetchall():
+                key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "last_ts": None})
+                if str(kind).lower() == "image":
+                    st["images_7d"] += int(cnt or 0)
+                elif str(kind).lower() == "video":
+                    st["videos_7d"] += int(cnt or 0)
+                if max_ts and (not st["last_ts"] or str(max_ts) > st["last_ts"]):
+                    st["last_ts"] = str(max_ts)
+
+            for prof, o5, o24, o7, max_op_ts in con.execute(
+                """
+                SELECT profile_name,
+                       SUM(CASE WHEN started_at >= datetime('now', '-5 hours') THEN 1 ELSE 0 END),
+                       SUM(CASE WHEN started_at >= datetime('now', '-24 hours') THEN 1 ELSE 0 END),
+                       COUNT(*),
+                       MAX(started_at)
+                FROM operations
+                WHERE started_at >= datetime('now', '-7 days')
+                GROUP BY profile_name
+                """
+            ).fetchall():
+                key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "last_ts": None})
+                st["ops_5h"] += int(o5 or 0)
+                st["ops_24h"] += int(o24 or 0)
+                st["ops_7d"] += int(o7 or 0)
+                if max_op_ts and (not st["last_ts"] or str(max_op_ts) > st["last_ts"]):
+                    st["last_ts"] = str(max_op_ts)
+            con.close()
+        except Exception:
+            pass
+
+    # Source B: Gemini Web Veo weekly usage ledger + scratch logs + batch_status.json + user overrides
+    email_to_name = {a["email"].lower(): a["name"].lower() for a in KNOWN_GOOGLE_ACCOUNTS}
+    ledger_path = Path.home() / ".gemini" / "gemini_weekly_ledger.json"
+    ledger: dict[str, Any] = {"week_id": current_week_id, "accounts": {}}
+    if ledger_path.exists():
+        try:
+            loaded = json.loads(ledger_path.read_text(encoding="utf-8"))
+            if loaded.get("week_id") == current_week_id and isinstance(loaded.get("accounts"), dict):
+                ledger = loaded
+        except Exception:
+            pass
+
+    acct_ledger: dict[str, dict[str, Any]] = ledger.setdefault("accounts", {})
+    cutoff_epoch = (now_ist - dt.timedelta(days=7)).timestamp()
+    scanned_counts: dict[str, set[str]] = {}
+    scanned_status: dict[str, str] = {}
+
+    brain_dir = Path.home() / ".gemini" / "antigravity" / "brain"
+    ok_re = re.compile(r"Scene\s+(\d+)\s+\(([^)\s]+@[^)\s]+)\)\s+->\s+OK\b", re.I)
+    fail2_re = re.compile(r"Scene\s+\d+\s+failed twice on\s+([^\s;]+@[^\s;]+)", re.I)
+    cap_re = re.compile(r"Generation Capacity Exceeded.*?([A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+)", re.I)
+    rot_re = re.compile(r"Rotating away from\s+([^\s(]+@[^\s(]+)\s+\(([^)]+)\)", re.I)
+
+    if brain_dir.exists():
+        for log_p in sorted(brain_dir.glob("*/scratch/*gemini*.log")):
+            try:
+                if log_p.stat().st_mtime < cutoff_epoch:
+                    continue
+                txt = log_p.read_text(encoding="utf-8", errors="ignore")
+                for line in txt.splitlines():
+                    m_ok = ok_re.search(line)
+                    if m_ok:
+                        sc_num, em = m_ok.group(1), m_ok.group(2).lower()
+                        nm = email_to_name.get(em)
+                        if nm:
+                            scanned_counts.setdefault(nm, set()).add(f"{log_p.parent.parent.name}:{sc_num}")
+                            scanned_status[nm] = "ready"
+                        continue
+                    m_f = fail2_re.search(line) or cap_re.search(line)
+                    if m_f:
+                        nm = email_to_name.get(m_f.group(1).lower())
+                        if nm:
+                            scanned_status[nm] = "limit_reached"
+                        continue
+                    m_r = rot_re.search(line)
+                    if m_r:
+                        nm = email_to_name.get(m_r.group(1).lower())
+                        reason = m_r.group(2).upper()
+                        if nm:
+                            if "NO_CREATE_VIDEO" in reason:
+                                scanned_status[nm] = "tool_unavailable"
+                            elif "SIGNED_OUT" in reason:
+                                scanned_status[nm] = "signed_out"
+            except Exception:
+                pass
+
+    batch_status_path = Path("/tmp/ad_silent_98/batch_status.json")
+    if batch_status_path.exists():
+        try:
+            if batch_status_path.stat().st_mtime >= cutoff_epoch:
+                bs = json.loads(batch_status_path.read_text(encoding="utf-8"))
+                for em, note in (bs.get("profiles") or {}).items():
+                    nm = email_to_name.get(str(em).lower())
+                    if not nm:
+                        continue
+                    nl = str(note).lower()
+                    if "failed twice" in nl or "capacity" in nl or "limit" in nl:
+                        scanned_status[nm] = "limit_reached"
+                    elif "no_create_video" in nl:
+                        scanned_status[nm] = "tool_unavailable"
+                    elif "signed_out" in nl:
+                        scanned_status[nm] = "signed_out"
+                    elif "active" in nl:
+                        scanned_status[nm] = "ready"
+        except Exception:
+            pass
+
+    for acct in KNOWN_GOOGLE_ACCOUNTS:
+        nm = acct["name"].lower()
+        prev = acct_ledger.get(nm) or {}
+        prev_used = int(prev.get("veo_weekly_used") or 0)
+        scan_u = len(scanned_counts.get(nm, set()))
+        used_val = max(prev_used, scan_u)
+        st_val = scanned_status.get(nm) or prev.get("veo_status") or "idle"
+        acct_ledger[nm] = {"veo_weekly_used": used_val, "veo_status": st_val}
+
+    try:
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+    agy_usage_map: dict[str, Any] = {}
+    agy_usage_path = Path.home() / ".gemini" / "antigravity_usage.json"
+    if agy_usage_path.exists():
+        try:
+            agy_usage_map = json.loads(agy_usage_path.read_text(encoding="utf-8"))
+        except Exception:
+            agy_usage_map = {}
+
+    return {
+        "current_week_id": current_week_id,
+        "weekly_reset_ist": weekly_reset_ist,
+        "weekly_reset_epoch_ms": weekly_reset_epoch_ms,
+        "gflow_stats": gflow_stats,
+        "veo_ledger": acct_ledger,
+        "agy_usage": agy_usage_map,
+    }
 
 
 def collect_gemini_usage(
@@ -663,23 +844,25 @@ def collect_gemini_usage(
         except Exception:
             pass
 
-    # Build Workspace Google Accounts Gemini Credits (Ultra / Pro / Free) from gflow + KNOWN_GOOGLE_ACCOUNTS
+    # Build Workspace Google Accounts Gemini Credits (Ultra / Pro / Free) + Weekly Limit Telemetry
+    weekly_tel = collect_gemini_weekly_telemetry()
     gflow_by_name = {
         str(p.get("profile", "")).lower(): p
         for p in ((gflow_data or {}).get("profiles") or [])
     }
     workspace_accounts: list[dict[str, Any]] = []
-    # Load optional per-account Antigravity usage snapshots (~/.gemini/antigravity_usage.json)
-    agy_usage_map: dict[str, Any] = {}
-    agy_usage_path = Path.home() / ".gemini" / "antigravity_usage.json"
-    if agy_usage_path.exists():
-        try:
-            agy_usage_map = json.loads(agy_usage_path.read_text(encoding="utf-8"))
-        except Exception:
-            agy_usage_map = {}
+    tot_img_7d = 0
+    tot_vid_7d = 0
+    tot_ops_7d = 0
+    tot_ops_5h = 0
+    tot_veo_used = 0
+    tot_veo_limit = 0
+    veo_ready = 0
+    veo_exhausted = 0
 
     for acct in KNOWN_GOOGLE_ACCOUNTS:
-        gf_prof = gflow_by_name.get(acct["name"].lower())
+        nm_low = acct["name"].lower()
+        gf_prof = gflow_by_name.get(nm_low)
         pinfo = infer_gemini_plan(acct["name"], gf_prof)
         plan = pinfo["plan"]
         monthly_allowance = pinfo["monthly_credits"]
@@ -695,6 +878,55 @@ def collect_gemini_usage(
             if (used_credits is not None and monthly_allowance > 0)
             else None
         )
+
+        gf_st = weekly_tel["gflow_stats"].get(nm_low) or {}
+        veo_st = weekly_tel["veo_ledger"].get(nm_low) or {}
+        agy_ov = weekly_tel["agy_usage"].get(acct["name"]) or weekly_tel["agy_usage"].get(nm_low) or {}
+
+        veo_used = int(agy_ov["veo_weekly_used"]) if agy_ov.get("veo_weekly_used") is not None else int(veo_st.get("veo_weekly_used") or 0)
+        veo_limit = int(agy_ov["veo_weekly_limit"]) if agy_ov.get("veo_weekly_limit") is not None else int(pinfo["veo_weekly_limit"])
+        veo_rem = max(0, veo_limit - veo_used)
+        veo_pct = round((veo_used / veo_limit) * 100, 1) if veo_limit > 0 else 0.0
+        veo_status = str(veo_st.get("veo_status") or "idle")
+        if veo_limit > 0 and veo_used >= veo_limit and veo_status in ("idle", "ready"):
+            veo_status = "limit_reached"
+
+        img_7d = int(gf_st.get("images_7d") or 0)
+        vid_7d = int(gf_st.get("videos_7d") or 0)
+        ops_7d = int(gf_st.get("ops_7d") or 0)
+        ops_5h = int(gf_st.get("ops_5h") or 0)
+        tot_img_7d += img_7d
+        tot_vid_7d += vid_7d
+        tot_ops_7d += ops_7d
+        tot_ops_5h += ops_5h
+        tot_veo_used += veo_used
+        tot_veo_limit += veo_limit
+        if veo_status == "limit_reached":
+            veo_exhausted += 1
+        elif veo_status == "ready" or (veo_status == "idle" and authenticated):
+            veo_ready += 1
+
+        weekly_obj = {
+            "week_id": weekly_tel["current_week_id"],
+            "weekly_credit_budget": pinfo["weekly_credit_budget"],
+            "gflow_images_7d": img_7d,
+            "gflow_videos_7d": vid_7d,
+            "gflow_ops_7d": ops_7d,
+            "gflow_ops_5h": ops_5h,
+            "last_active_ist": _fmt_utc_to_ist(gf_st.get("last_ts")),
+            "veo_weekly_used": veo_used,
+            "veo_weekly_limit": veo_limit,
+            "veo_weekly_remaining": veo_rem,
+            "veo_weekly_pct": veo_pct,
+            "veo_status": veo_status,
+            "agy_weekly_pct_left": agy_ov.get("agy_weekly_pct_left"),
+            "agy_5h_pct_left": agy_ov.get("agy_5h_pct_left"),
+            "agy_weekly_reset_ms": agy_ov.get("agy_weekly_reset_ms") or weekly_tel["weekly_reset_epoch_ms"],
+            "agy_5h_reset_ms": agy_ov.get("agy_5h_reset_ms"),
+            "weekly_reset_ist": weekly_tel["weekly_reset_ist"],
+            "weekly_reset_epoch_ms": weekly_tel["weekly_reset_epoch_ms"],
+        }
+
         workspace_accounts.append(
             {
                 "name": acct["name"],
@@ -704,7 +936,6 @@ def collect_gemini_usage(
                 "plan_label": pinfo["plan_label"],
                 "price_inr": pinfo["price_inr"],
                 "antigravity_reset": pinfo["antigravity_reset"],
-                "antigravity_usage": agy_usage_map.get(acct["name"], {}),
                 "monthly_credits": monthly_allowance,
                 "remaining_credits": credits_rem,
                 "used_credits": used_credits,
@@ -712,6 +943,7 @@ def collect_gemini_usage(
                 "authenticated": authenticated,
                 "status": "ok" if authenticated else (gf_prof.get("status") if gf_prof else "not_linked"),
                 "sku": gf_prof.get("sku") if gf_prof else None,
+                "weekly": weekly_obj,
             }
         )
 
@@ -720,6 +952,19 @@ def collect_gemini_usage(
         "http_status": primary_http,
         "key_tail": primary_tail,
         "latency_ms": primary_latency_ms,
+        "weekly_reset_ist": weekly_tel["weekly_reset_ist"],
+        "weekly_reset_epoch_ms": weekly_tel["weekly_reset_epoch_ms"],
+        "weekly_summary": {
+            "week_id": weekly_tel["current_week_id"],
+            "total_gflow_images_7d": tot_img_7d,
+            "total_gflow_videos_7d": tot_vid_7d,
+            "total_gflow_ops_7d": tot_ops_7d,
+            "total_gflow_ops_5h": tot_ops_5h,
+            "total_veo_weekly_used": tot_veo_used,
+            "total_veo_weekly_limit": tot_veo_limit,
+            "veo_accounts_ready": veo_ready,
+            "veo_accounts_exhausted": veo_exhausted,
+        },
         "workspace_accounts": workspace_accounts,
         "keys": keys_report,
         "total_models": len(catalog_models),
@@ -917,72 +1162,6 @@ def collect_youtube_and_google(
         "google_drive": drive_info,
         "google_colab": collect_colab_usage(),
         "gemini_api": gemini_info,
-        "gemini_accounts": collect_gemini_weekly_accounts(),
-    }
-
-
-def collect_gemini_weekly_accounts() -> dict[str, Any]:
-    """Track weekly Gemini / Veo usage & limit details per Google account."""
-    import datetime
-    now_ist = datetime.datetime.now(IST)
-    # Next Monday 00:00 IST weekly reset
-    days_ahead = (7 - now_ist.weekday()) % 7 or 7
-    next_reset = (now_ist + datetime.timedelta(days=days_ahead)).replace(hour=0, minute=0, second=0, microsecond=0)
-    reset_str = next_reset.strftime("%Y-%m-%d %H:%M IST")
-
-    # Known Gemini accounts + live status from batch_status.json if present
-    accounts_cfg = [
-        {"account": "shishyan@gmail.com", "tier": "Pro / Ultra", "weekly_limit": 20, "default_used": 18, "default_status": "limit_reached", "note": "Reached weekly Veo video limit at scene 19"},
-        {"account": "gurukuladesam@gmail.com", "tier": "Ultra", "weekly_limit": 20, "default_used": 20, "default_status": "limit_reached", "note": "Reached weekly Veo video limit at scene 23"},
-        {"account": "sashanaga@gmail.com", "tier": "Standard", "weekly_limit": 10, "default_used": 0, "default_status": "no_create_video", "note": "Create video tool unavailable on web"},
-        {"account": "nagaraj957@gmail.com", "tier": "Standard", "weekly_limit": 10, "default_used": 0, "default_status": "signed_out", "note": "Session signed out on gemini.google.com"},
-    ]
-
-    batch_status_path = Path("/tmp/ad_silent_98/batch_status.json")
-    live_profiles: dict[str, str] = {}
-    if batch_status_path.exists():
-        try:
-            bs = json.loads(batch_status_path.read_text(encoding="utf-8"))
-            live_profiles = bs.get("profiles") or {}
-        except Exception:
-            pass
-
-    accounts = []
-    total_used = 0
-    total_limit = 0
-    for cfg in accounts_cfg:
-        acct = cfg["account"]
-        used = cfg["default_used"]
-        limit = cfg["weekly_limit"]
-        status = cfg["default_status"]
-        note = cfg["note"]
-        if acct in live_profiles:
-            note = live_profiles[acct]
-            if "active" in note.lower():
-                status = "ready"
-        rem = max(0, limit - used)
-        pct = round((used / limit) * 100, 1) if limit > 0 else 0.0
-        total_used += used
-        total_limit += limit
-        accounts.append({
-            "account": acct,
-            "tier": cfg["tier"],
-            "weekly_used": used,
-            "weekly_limit": limit,
-            "weekly_remaining": rem,
-            "pct_used": pct,
-            "status": status,
-            "next_reset_ist": reset_str,
-            "note": note,
-        })
-
-    return {
-        "accounts": accounts,
-        "total_weekly_used": total_used,
-        "total_weekly_limit": total_limit,
-        "total_weekly_remaining": max(0, total_limit - total_used),
-        "next_reset_ist": reset_str,
-        "updated_ist": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
     }
 
 

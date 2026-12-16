@@ -30,6 +30,7 @@
       </div>
 
       <div class="actions">
+        <span id="live-mode-pill" class="pill pill-ok" title="Auto-refreshes every 15s via Local Bridge or 30s via Cloud Snapshot">● Live</span>
         <span id="last-updated" class="pill pill-teal">Loading…</span>
         <button id="btn-local-bridge" class="btn btn-secondary" title="Fetch live data from local bridge http://127.0.0.1:8787/api/status">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -46,63 +47,68 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- 1. TABS AT THE TOP (Ordered by Autonomous Video Production Pipeline) -->
+    <!-- 1. TABS AT THE TOP -->
     <nav class="tabs" aria-label="Dashboard tabs">
       <button class="tab active" data-tab="overview">
         <span class="tab-icon icon-overview"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-        Mission Control
+        Overview
       </button>
       <button class="tab" data-tab="gemini">
         <span class="tab-icon icon-gemini"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg></span>
-        1. Brain (Gemini)
-      </button>
-      <button class="tab" data-tab="elevenlabs">
-        <span class="tab-icon icon-elevenlabs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
-        2. Voice (ElevenLabs)
-      </button>
-      <button class="tab" data-tab="gflow">
-        <span class="tab-icon icon-flow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
-        3. Visuals (Flow)
+        Gemini Usage
       </button>
       <button class="tab" data-tab="google-ai">
         <span class="tab-icon icon-cloud"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
-        4. Compute (Colab)
+        Google AI &amp; Cloud
       </button>
-      <button class="tab" data-tab="youtube">
-        <span class="tab-icon icon-youtube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
-        5. Publish (YouTube)
+      <button class="tab" data-tab="gflow">
+        <span class="tab-icon icon-flow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
+        Google Flow
       </button>
       <button class="tab" data-tab="suno">
         <span class="tab-icon icon-suno"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-        6. Music (Suno)
+        Suno
+      </button>
+      <button class="tab" data-tab="elevenlabs">
+        <span class="tab-icon icon-elevenlabs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+        ElevenLabs
+      </button>
+      <button class="tab" data-tab="youtube">
+        <span class="tab-icon icon-youtube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
+        YouTube Network
       </button>
       <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- TAB: MISSION CONTROL (Pre-Flight KPIs -> Blockers & Approvals -> Gemini/Antigravity Accounts -> Charts Below) -->
+    <!-- TAB: OVERVIEW (KPIs -> Grid Metrics -> Readiness -> Charts Below) -->
     <section class="tab-panel" data-tab-panel="overview">
       <section class="kpi-grid" id="kpi-overview"></section>
-
-      <div class="panel accent-teal">
-        <div class="panel-header">
-          <div>
-            <h2>Autonomous Agent Blockers &amp; Approvals</h2>
-            <p class="panel-sub">Fix quota &amp; auth issues here first so Gemini agents build and publish episodes without interruption</p>
-          </div>
-          <span id="readiness-pill" class="pill pill-green">Checking…</span>
-        </div>
-        <div id="readiness-alerts" class="card-grid"></div>
-      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Antigravity Usage — Gemini &amp; Claude/GPT Quotas (All 7 Accounts)</h2>
-            <p class="panel-sub">Weekly &amp; 5h limits with live reset countdowns · Auto-refreshes every hour · Click ✎ to log live % from Antigravity</p>
+            <h2>Workspace Gemini &amp; Antigravity Credits (Ultra ₹6,500 · Pro · Free)</h2>
+            <p class="panel-sub">All 7 Google accounts · 5h rolling reset (Ultra/Pro) &amp; Weekly reset (Free) · Click timer to track live 5h/7d cooldown</p>
           </div>
           <span id="overview-gemini-pill" class="pill pill-teal">—</span>
         </div>
-        <div id="overview-agy-grid" class="agy-grid"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="overview-gemini-table">
+            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>AI Credits Left</th><th>Weekly Limit &amp; 7d Activity</th><th>Weekly / 5h Reset</th><th>Cooldown Timer</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel accent-teal">
+        <div class="panel-header">
+          <div>
+            <h2>Agent Operations Readiness Report</h2>
+            <p class="panel-sub">Immediate bottlenecks &amp; 1-click auth/fix triggers</p>
+          </div>
+          <span id="readiness-pill" class="pill pill-green">Checking…</span>
+        </div>
+        <div id="readiness-alerts" class="card-grid"></div>
       </div>
 
       <div class="charts-grid">
@@ -132,12 +138,17 @@
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Antigravity Usage — Gemini &amp; Claude/GPT Quotas (All 7 Accounts)</h2>
-            <p class="panel-sub">Weekly &amp; 5h limits per account · Ultra (₹6,500) · Pro · Free</p>
+            <h2>Workspace Google Accounts — Gemini Credits &amp; Weekly Limits</h2>
+            <p class="panel-sub">Live credits &amp; weekly limits per Google account · Auto-refreshes in near real time (15s local / 30s cloud)</p>
           </div>
           <span id="gemini-accounts-pill" class="pill pill-teal">—</span>
         </div>
-        <div id="gemini-agy-grid" class="agy-grid"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="gemini-accounts-table">
+            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>Flow Credits Left</th><th>Weekly Budget &amp; 7d Activity</th><th>Gemini Web Weekly Limit</th><th>Weekly &amp; 5h Reset</th><th>Monthly Usage</th><th>Status / Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="panel accent-teal">
@@ -213,12 +224,6 @@
         <div class="panel accent-green">
           <div class="panel-header"><div><h2>Google Drive &amp; Gemini API Report</h2><p class="panel-sub">Storage &amp; API key health</p></div></div>
           <div id="google-infra-cards" class="card-grid"></div>
-        </div>
-        <div class="panel accent-teal">
-          <div class="panel-header">
-            <div><h2>Gemini Accounts — Weekly Limit Details</h2><p class="panel-sub" id="gemini-weekly-sub">Per-account weekly Veo / Gemini usage &amp; reset schedule (auto-refreshes every 30s)</p></div>
-          </div>
-          <div id="gemini-weekly-grid" class="card-grid"></div>
         </div>
       </div>
 
@@ -300,19 +305,9 @@
       </div>
     </section>
 
-    <!-- TAB: 5. PUBLISH (YOUTUBE) (KPIs -> OAuth Auth Blockers FIRST -> Channels -> Charts Below) -->
+    <!-- TAB: YOUTUBE NETWORK (KPIs -> Tables -> Charts Below) -->
     <section class="tab-panel hidden" data-tab-panel="youtube">
       <section class="kpi-grid" id="kpi-youtube"></section>
-
-      <div class="panel accent-green">
-        <div class="panel-header"><div><h2>YouTube OAuth Token Health &amp; Upload Auth</h2><p class="panel-sub">Fix expired or quota-exceeded tokens here so scheduled uploads never fail</p></div></div>
-        <div class="table-wrap">
-          <table class="data-table" id="tokens-table">
-            <thead><tr><th>Token File</th><th>Channel</th><th>Expiry</th><th>Status &amp; Action</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
@@ -322,6 +317,16 @@
         <div class="table-wrap">
           <table class="data-table" id="channels-table">
             <thead><tr><th>Channel</th><th>Handle</th><th>Google Account</th><th>Subscribers</th><th>Total Views</th><th>Videos</th><th>Studio</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel accent-green">
+        <div class="panel-header"><div><h2>YouTube OAuth Token Health Report</h2><p class="panel-sub">Refresh token status &amp; 1-click Fix Auth</p></div></div>
+        <div class="table-wrap">
+          <table class="data-table" id="tokens-table">
+            <thead><tr><th>Token File</th><th>Channel</th><th>Expiry</th><th>Status &amp; Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -380,23 +385,23 @@
     </form>
   </dialog>
 
-  <!-- Modal for updating Antigravity Usage % per account -->
-  <dialog id="agy-modal" class="modal">
-    <form method="dialog" class="modal-card" id="agy-modal-form">
-      <h3 id="agy-modal-title">Update Antigravity Usage</h3>
+  <!-- Modal for calibrating per-account Gemini Weekly / 5h limits -->
+  <dialog id="weekly-modal" class="modal">
+    <form method="dialog" class="modal-card" id="weekly-modal-form">
+      <h3 id="weekly-modal-title">Calibrate Weekly &amp; 5h Limits</h3>
       <p class="modal-note">
-        Enter the live <strong>% left</strong> and reset countdowns from Antigravity's Usage menu. Saved in browser <code>localStorage</code> with live countdowns.
+        Saves to Local Bridge (<code>~/.gemini/antigravity_usage.json</code>) when running, plus browser <code>localStorage</code>.
       </p>
-      <input type="hidden" id="agy-acct-name" />
-      <label>Gemini Models — Weekly % Left <input type="number" id="agy-gem-w-pct" min="0" max="100" placeholder="e.g. 2" /></label>
-      <label>Gemini Weekly Resets In (hours) <input type="number" id="agy-gem-w-hrs" min="0" max="168" step="0.1" placeholder="e.g. 116 (4d 20h)" /></label>
-      <label>Gemini Models — 5h % Left <input type="number" id="agy-gem-5-pct" min="0" max="100" placeholder="e.g. 94" /></label>
-      <label>Gemini 5h Resets In (hours) <input type="number" id="agy-gem-5-hrs" min="0" max="5" step="0.1" placeholder="e.g. 1.8 (1h 49m)" /></label>
-      <label>Claude &amp; GPT — Weekly % Left <input type="number" id="agy-cg-w-pct" min="0" max="100" placeholder="e.g. 100" /></label>
-      <label>Claude &amp; GPT — 5h % Left <input type="number" id="agy-cg-5-pct" min="0" max="100" placeholder="e.g. 100" /></label>
+      <input type="hidden" id="weekly-acct-name" />
+      <label>Gemini Web Weekly Used (Veo Clips) <input type="number" id="weekly-veo-used" min="0" max="500" placeholder="e.g. 16" /></label>
+      <label>Gemini Web Weekly Limit <input type="number" id="weekly-veo-limit" min="1" max="500" placeholder="e.g. 20" /></label>
+      <label>Antigravity Weekly % Left <input type="number" id="weekly-agy-w-pct" min="0" max="100" placeholder="e.g. 85" /></label>
+      <label>Antigravity Weekly Resets In (hours) <input type="number" id="weekly-agy-w-hrs" min="0" max="168" step="0.1" placeholder="e.g. 96" /></label>
+      <label>Antigravity 5h % Left <input type="number" id="weekly-agy-5-pct" min="0" max="100" placeholder="e.g. 90" /></label>
+      <label>Antigravity 5h Resets In (hours) <input type="number" id="weekly-agy-5-hrs" min="0" max="5" step="0.1" placeholder="e.g. 3.5" /></label>
       <div class="modal-actions">
-        <button type="button" id="agy-modal-cancel" class="btn btn-secondary">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Usage</button>
+        <button type="button" id="weekly-modal-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Limits</button>
       </div>
     </form>
   </dialog>

@@ -1,6 +1,27 @@
 const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
+const LOCAL_GEMINI_KEYS_STORAGE = "usage_dashboard_gemini_keys_v1";
+const LOCAL_GEMINI_PLANS_STORAGE = "usage_dashboard_gemini_plans_v1";
+const LOCAL_AGY_TIMERS_STORAGE = "usage_dashboard_agy_timers_v1";
+const LOCAL_WEEKLY_OVERRIDES_STORAGE = "usage_dashboard_weekly_overrides_v1";
+const GEMINI_PLAN_META = {
+  Ultra: { label: "Ultra (₹6,500)", monthly: 25000, weeklyBudget: 6250, veoWeeklyLimit: 20, reset: "5h rolling", resetHours: 5, badge: "pill-violet" },
+  Pro: { label: "Pro", monthly: 1000, weeklyBudget: 250, veoWeeklyLimit: 20, reset: "5h rolling", resetHours: 5, badge: "pill-teal" },
+  Free: { label: "Free", monthly: 100, weeklyBudget: 25, veoWeeklyLimit: 5, reset: "Weekly (7d)", resetHours: 168, badge: "pill-ok" },
+};
 const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
 const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
+
+const setHtml = (id, html) => {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+};
+const setText = (id, txt) => {
+  const el = document.getElementById(id);
+  if (el) el.textContent = txt;
+};
+
+let livePollMs = 30000;
+let pollTimerId = null;
 
 const TEAL = "#0d9488";
 const GREEN = "#16a34a";
@@ -96,6 +117,238 @@ function saveBrowserElKeys(list) {
   localStorage.setItem(LOCAL_EL_KEYS_STORAGE, JSON.stringify(list));
 }
 
+function getBrowserGeminiKeys() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_GEMINI_KEYS_STORAGE) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveBrowserGeminiKeys(list) {
+  localStorage.setItem(LOCAL_GEMINI_KEYS_STORAGE, JSON.stringify(list));
+}
+
+function getGeminiPlanOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_GEMINI_PLANS_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function setGeminiPlanOverride(accountName, plan) {
+  const map = getGeminiPlanOverrides();
+  map[accountName] = plan;
+  localStorage.setItem(LOCAL_GEMINI_PLANS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.setGeminiPlanOverride = setGeminiPlanOverride;
+
+function getAgyTimers() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_AGY_TIMERS_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function startAgyTimer(accountName, hours) {
+  const map = getAgyTimers();
+  map[accountName] = Date.now() + hours * 3600 * 1000;
+  localStorage.setItem(LOCAL_AGY_TIMERS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.startAgyTimer = startAgyTimer;
+
+function clearAgyTimer(accountName) {
+  const map = getAgyTimers();
+  delete map[accountName];
+  localStorage.setItem(LOCAL_AGY_TIMERS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.clearAgyTimer = clearAgyTimer;
+
+function renderAgyTimerCell(accountName, plan) {
+  const meta = GEMINI_PLAN_META[plan] || GEMINI_PLAN_META.Free;
+  const timers = getAgyTimers();
+  const targetMs = timers[accountName];
+  if (targetMs && targetMs > Date.now()) {
+    const diffMin = Math.ceil((targetMs - Date.now()) / 60000);
+    const hrs = Math.floor(diffMin / 60);
+    const mins = diffMin % 60;
+    const label = hrs >= 24 ? `${Math.floor(hrs / 24)}d ${hrs % 24}h` : `${hrs}h ${mins}m`;
+    return `<span class="pill pill-violet">⏳ ${label}</span> <button class="btn btn-sm btn-secondary" style="padding:2px 6px;" onclick="clearAgyTimer('${accountName}')">✕</button>`;
+  }
+  const btnText = meta.resetHours === 5 ? "▶ Start 5h" : "▶ Start 7d";
+  return `<span class="pill pill-ok">Ready</span> <button class="btn btn-sm btn-secondary" style="padding:2px 6px;" onclick="startAgyTimer('${accountName}', ${meta.resetHours})">${btnText}</button>`;
+}
+
+function formatCountdown(targetEpochMs) {
+  if (!targetEpochMs || targetEpochMs <= Date.now()) return "Resetting…";
+  const diffSec = Math.max(0, Math.floor((targetEpochMs - Date.now()) / 1000));
+  const days = Math.floor(diffSec / 86400);
+  const hrs = Math.floor((diffSec % 86400) / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  if (days >= 1) return `${days}d ${hrs}h ${mins}m`;
+  if (hrs >= 1) return `${hrs}h ${mins}m ${secs}s`;
+  return `${mins}m ${secs}s`;
+}
+
+function getWeeklyOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_WEEKLY_OVERRIDES_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveWeeklyOverrideLocal(accountName, entry) {
+  const map = getWeeklyOverrides();
+  map[accountName] = entry;
+  localStorage.setItem(LOCAL_WEEKLY_OVERRIDES_STORAGE, JSON.stringify(map));
+}
+
+function openWeeklyModal(accountName) {
+  const ws = currentData ? getWorkspaceGeminiAccounts(currentData) : [];
+  const acct = ws.find((a) => a.name === accountName);
+  const w = (acct && acct.weekly) || {};
+  setText("weekly-modal-title", `Calibrate Weekly & 5h Limits — ${accountName}`);
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v == null ? "" : String(v);
+  };
+  setVal("weekly-acct-name", accountName);
+  setVal("weekly-veo-used", w.veo_weekly_used ?? 0);
+  setVal("weekly-veo-limit", w.veo_weekly_limit ?? 20);
+  setVal("weekly-agy-w-pct", w.agy_weekly_pct_left ?? "");
+  setVal("weekly-agy-w-hrs", w.agy_weekly_reset_ms ? Math.max(0, (w.agy_weekly_reset_ms - Date.now()) / 3600000).toFixed(1) : "");
+  setVal("weekly-agy-5-pct", w.agy_5h_pct_left ?? "");
+  setVal("weekly-agy-5-hrs", w.agy_5h_reset_ms ? Math.max(0, (w.agy_5h_reset_ms - Date.now()) / 3600000).toFixed(1) : "");
+  const dlg = document.getElementById("weekly-modal");
+  if (dlg) dlg.showModal();
+}
+window.openWeeklyModal = openWeeklyModal;
+
+function getWorkspaceGeminiAccounts(data) {
+  const g = data.google || {};
+  const gem = g.gemini_api || {};
+  const gfProfiles = (data.gflow || {}).profiles || [];
+  const gfByName = Object.fromEntries(gfProfiles.map((p) => [String(p.profile || "").toLowerCase(), p]));
+  const overrides = getGeminiPlanOverrides();
+  const weeklyOvMap = getWeeklyOverrides();
+  const defaultResetMs = gem.weekly_reset_epoch_ms || (Date.now() + 5 * 86400 * 1000);
+  const defaultResetIst = gem.weekly_reset_ist || "Mon 00:00 IST";
+
+  const baseList = (gem.workspace_accounts && gem.workspace_accounts.length)
+    ? gem.workspace_accounts
+    : (g.google_colab?.accounts || []).map((a) => {
+        const gf = gfByName[String(a.name || "").toLowerCase()];
+        return {
+          name: a.name,
+          email: a.email,
+          role: a.role,
+          plan: "Free",
+          monthly_credits: 100,
+          remaining_credits: gf && gf.authenticated ? gf.credits : null,
+          authenticated: Boolean(gf && gf.authenticated),
+          status: gf && gf.authenticated ? "ok" : (gf?.status || "not_linked"),
+        };
+      });
+
+  return baseList.map((a) => {
+    const plan = overrides[a.name] || a.plan || "Free";
+    const meta = GEMINI_PLAN_META[plan] || GEMINI_PLAN_META.Free;
+    const monthly = meta.monthly;
+    const rem = a.remaining_credits;
+    const used = rem != null ? Math.max(0, monthly - Number(rem)) : null;
+    const pct = used != null && monthly > 0 ? Number(((used / monthly) * 100).toFixed(1)) : null;
+
+    const srvW = a.weekly || {};
+    const locW = weeklyOvMap[a.name] || {};
+    const veoUsed = locW.veo_weekly_used != null ? Number(locW.veo_weekly_used) : Number(srvW.veo_weekly_used || 0);
+    const veoLimit = locW.veo_weekly_limit != null ? Number(locW.veo_weekly_limit) : Number(srvW.veo_weekly_limit || meta.veoWeeklyLimit);
+    const veoRem = Math.max(0, veoLimit - veoUsed);
+    const veoPct = veoLimit > 0 ? Number(((veoUsed / veoLimit) * 100).toFixed(1)) : 0;
+    let veoStatus = srvW.veo_status || (a.authenticated ? "ready" : "idle");
+    if (veoLimit > 0 && veoUsed >= veoLimit) veoStatus = "limit_reached";
+
+    const weekly = {
+      week_id: srvW.week_id || "current",
+      weekly_credit_budget: srvW.weekly_credit_budget || meta.weeklyBudget,
+      gflow_images_7d: Number(srvW.gflow_images_7d || 0),
+      gflow_videos_7d: Number(srvW.gflow_videos_7d || 0),
+      gflow_ops_7d: Number(srvW.gflow_ops_7d || 0),
+      gflow_ops_5h: Number(srvW.gflow_ops_5h || 0),
+      last_active_ist: srvW.last_active_ist || null,
+      veo_weekly_used: veoUsed,
+      veo_weekly_limit: veoLimit,
+      veo_weekly_remaining: veoRem,
+      veo_weekly_pct: veoPct,
+      veo_status: veoStatus,
+      agy_weekly_pct_left: locW.agy_weekly_pct_left != null ? locW.agy_weekly_pct_left : srvW.agy_weekly_pct_left,
+      agy_5h_pct_left: locW.agy_5h_pct_left != null ? locW.agy_5h_pct_left : srvW.agy_5h_pct_left,
+      agy_weekly_reset_ms: locW.agy_weekly_reset_ms || srvW.agy_weekly_reset_ms || defaultResetMs,
+      agy_5h_reset_ms: locW.agy_5h_reset_ms || srvW.agy_5h_reset_ms || null,
+      weekly_reset_ist: srvW.weekly_reset_ist || defaultResetIst,
+      weekly_reset_epoch_ms: srvW.weekly_reset_epoch_ms || defaultResetMs,
+    };
+
+    return {
+      ...a,
+      plan,
+      plan_label: meta.label,
+      antigravity_reset: meta.reset,
+      reset_hours: meta.resetHours,
+      plan_badge: meta.badge,
+      monthly_credits: monthly,
+      used_credits: used,
+      used_pct: pct,
+      weekly,
+    };
+  });
+}
+
+async function fetchGeminiLive(apiKey, label) {
+  const t0 = performance.now();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`);
+  const latencyMs = Math.round(performance.now() - t0);
+  const tail = `...${apiKey.slice(-4)}`;
+  if (!res.ok) {
+    return {
+      keyEntry: { label, key_tail: tail, status: "error", http_status: res.status, latency_ms: latencyMs, models_count: 0, browser_live: true },
+      models: [],
+    };
+  }
+  const d = await res.json();
+  const rawModels = d.models || [];
+  const categoryCounts = { gemini_2_5: 0, gemini_2_0: 0, imagen_veo: 0, embeddings: 0, other: 0 };
+  const models = rawModels.map((m) => {
+    const name = String(m.name || "").replace("models/", "");
+    const low = name.toLowerCase();
+    let cat = "other";
+    if (low.includes("gemini-2.5")) cat = "gemini_2_5";
+    else if (low.includes("gemini-2.0")) cat = "gemini_2_0";
+    else if (low.includes("imagen") || low.includes("veo")) cat = "imagen_veo";
+    else if (low.includes("embed")) cat = "embeddings";
+    categoryCounts[cat] += 1;
+    return {
+      name,
+      display_name: m.displayName || name,
+      category: cat,
+      input_token_limit: m.inputTokenLimit,
+      output_token_limit: m.outputTokenLimit,
+      methods: m.supportedGenerationMethods || [],
+    };
+  });
+  return {
+    keyEntry: { label, key_tail: tail, status: "ok", http_status: res.status, latency_ms: latencyMs, models_count: models.length, browser_live: true },
+    models,
+    categoryCounts,
+  };
+}
+
 async function fetchElevenLabsSub(apiKey, label) {
   const res = await fetch("https://api.elevenlabs.io/v1/user/subscription", {
     headers: { "xi-api-key": apiKey },
@@ -166,6 +419,7 @@ const ICONS = {
   music: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
   mic: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
   yt: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  sparkle: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>`,
 };
 
 function renderAllKPIs(data, elAccounts) {
@@ -184,14 +438,41 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs: Google Account Plan & Cloud Credits FIRST -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
+  // Overview KPIs: Gemini AI Credits -> Google Plan & Cloud -> Colab -> Flow -> Suno -> ElevenLabs -> YouTube
+  const wsGemAccts = getWorkspaceGeminiAccounts(data);
+  const totalGemCredits = wsGemAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
+  const totalGemQuota = wsGemAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
+  const linkedGemAccts = wsGemAccts.filter((a) => a.authenticated).length;
+  const ultraCount = wsGemAccts.filter((a) => a.plan === "Ultra").length;
+  const proCount = wsGemAccts.filter((a) => a.plan === "Pro").length;
+  const freeCount = wsGemAccts.filter((a) => a.plan === "Free").length;
+
   renderKpiStrip("kpi-overview", [
-    { label: "1. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
-    { label: "2. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
-    { label: "3. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
-    { label: "4. Flow Music & Suno", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
-    { label: "5. ElevenLabs (Primary: GKD)", icon: ICONS.mic, value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
-    { label: "6. YouTube Network", icon: ICONS.yt, value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, theme: "theme-violet", value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
+    { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, theme: "theme-sky", value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
+    { label: "3. Colab GPU Credits", icon: ICONS.cpu, theme: "theme-teal", value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
+    { label: "4. Google Flow (Video)", icon: ICONS.flow, theme: "theme-rose", value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active · Video & Media` },
+    { label: "5. Suno Music", icon: ICONS.music, theme: "theme-amber", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}` },
+    { label: "6. ElevenLabs (Primary: GKD)", icon: ICONS.mic, theme: "theme-green", value: `${fmtNum(el.total_remaining_chars)} chars`, meta: `Resets ${elAccounts[0]?.reset_ist || "—"}` },
+    { label: "7. YouTube Network", icon: ICONS.yt, theme: "theme-red", value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
+  ]);
+
+  // Gemini Usage KPIs
+  const totalWeeklyBudget = wsGemAccts.reduce((s, a) => s + Number(a.weekly.weekly_credit_budget || 0), 0);
+  const totalImg7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_images_7d || 0), 0);
+  const totalVid7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_videos_7d || 0), 0);
+  const totalOps7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_ops_7d || 0), 0);
+  const totalOps5h = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_ops_5h || 0), 0);
+  const veoUsedTotal = wsGemAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_used || 0), 0);
+  const veoLimitTotal = wsGemAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_limit || 0), 0);
+  const wkResetMs = gem.weekly_reset_epoch_ms || (wsGemAccts[0]?.weekly?.weekly_reset_epoch_ms);
+  const wkResetIst = gem.weekly_reset_ist || (wsGemAccts[0]?.weekly?.weekly_reset_ist) || "Mon 00:00 IST";
+
+  renderKpiStrip("kpi-gemini", [
+    { label: "Total Gemini Credits Left", icon: ICONS.sparkle, theme: "theme-violet", value: fmtNum(totalGemCredits), meta: `of ${fmtNum(totalGemQuota)}/mo · ${fmtNum(totalWeeklyBudget)}/wk budget` },
+    { label: "7-Day Rolling Activity", icon: ICONS.flow, theme: "theme-teal", value: `${fmtNum(totalImg7d)} img · ${fmtNum(totalVid7d)} vid`, meta: `${fmtNum(totalOps5h)} ops in 5h · ${fmtNum(totalOps7d)} ops/7d` },
+    { label: "Weekly Veo / Gemini Limit", icon: ICONS.cpu, theme: "theme-amber", value: `${veoUsedTotal} / ${veoLimitTotal} clips`, meta: `Resets in ${formatCountdown(wkResetMs)} (${wkResetIst})` },
+    { label: "Gemini API & Accounts", icon: ICONS.cloud, theme: "theme-green", value: `${linkedGemAccts} / ${wsGemAccts.length} synced`, meta: `API ${String(gem.status || "unknown").toUpperCase()} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
   ]);
 
   // Google AI & Cloud KPIs
@@ -209,12 +490,12 @@ function renderAllKPIs(data, elAccounts) {
     { label: "Profiles Needing Auth", icon: ICONS.flow, value: `${(gf.count || 0) - okProfiles}`, meta: "Click Fix Auth in report below" },
   ]);
 
-  // Flow Music & Suno KPIs
+  // Suno KPIs (separate tab)
   const sunoAccts = fm.suno_accounts || [];
-  renderKpiStrip("kpi-flow-music", [
-    { label: "Suno Accounts", icon: ICONS.music, value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
-    { label: "Flow Music Pool", icon: ICONS.music, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles} active Flow profiles` },
-    { label: "Suno Catalog & Stems", icon: ICONS.music, value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "All 4 ready" : "Incomplete"}` },
+  renderKpiStrip("kpi-suno", [
+    { label: "Suno Accounts", icon: ICONS.music, theme: "theme-amber", value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
+    { label: "Suno Cached Tracks", icon: ICONS.music, theme: "theme-violet", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `${fmtNum((fm.suno_catalog || {}).lyrics_cached)} lyrics files cached` },
+    { label: "4-Stem Studio WAVs", icon: ICONS.music, theme: "theme-green", value: (fm.studio_music_stems || {}).all_present ? "All 4 Ready" : "Incomplete", meta: "Intro · Interlude · Background · Outro" },
   ]);
 
   // ElevenLabs KPIs
@@ -312,11 +593,11 @@ function renderCharts(data, elAccounts) {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
   });
 
-  upsertChart("chart-music-tab", {
+  upsertChart("chart-suno-tab", {
     type: "bar",
     data: {
-      labels: ["Suno Meta Tracks", "Flow Credits", "Studio WAV Stems"],
-      datasets: [{ label: "Count", data: [(fm.suno_catalog || {}).metadata_cached || 0, (data.gflow || {}).total_credits || 0, 4], backgroundColor: [VIOLET, TEAL, GREEN] }],
+      labels: ["Suno Meta Tracks", "Suno Lyrics Cached", "Studio WAV Stems"],
+      datasets: [{ label: "Count", data: [(fm.suno_catalog || {}).metadata_cached || 0, (fm.suno_catalog || {}).lyrics_cached || 0, 4], backgroundColor: ["#f59e0b", VIOLET, GREEN] }],
     },
     options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { display: false } } },
   });
@@ -454,7 +735,7 @@ function renderGoogleAI(data) {
 
   document.getElementById("google-infra-cards").innerHTML = [
     { title: "Google Drive (rclone gdrive:)", mild: "mild-green", status: drive.status, rows: [["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`], ["Free Space", fmtBytes(drive.free_bytes)], ["Trashed", fmtBytes(drive.trashed_bytes)]] },
-    { title: "Gemini API Key", mild: "mild-teal", status: gem.status, rows: [["Key Tail", gem.key_tail || "—"], ["HTTP Status", gem.http_status || "—"]] },
+    { title: "Gemini API Key", mild: "mild-teal", status: gem.status, rows: [["Key Tail", gem.key_tail || "—"], ["HTTP Status", gem.http_status || "—"], ["Models Available", fmtNum(gem.total_models || (gem.flagship_models || []).length || null)], ["Latency", gem.latency_ms != null ? `${gem.latency_ms} ms` : "—"]] },
   ]
     .map(
       (c) => `
@@ -464,32 +745,232 @@ function renderGoogleAI(data) {
       </div>`
     )
     .join("");
+}
 
-  const gemAccts = (g.gemini_accounts || {}).accounts || [];
-  const gemSub = document.getElementById("gemini-weekly-sub");
-  if (gemSub && g.gemini_accounts) {
-    gemSub.textContent = `Total: ${g.gemini_accounts.total_weekly_used}/${g.gemini_accounts.total_weekly_limit} used (${g.gemini_accounts.total_weekly_remaining} remaining) · Resets ${g.gemini_accounts.next_reset_ist} · Auto-refresh 30s`;
+function renderGemini(data) {
+  const g = data.google || {};
+  const gem = g.gemini_api || {};
+  const wsAccts = getWorkspaceGeminiAccounts(data);
+  const filteredAccts = wsAccts.filter((a) => matchesQuery(`${a.name} ${a.email} ${a.role} ${a.plan} ${a.status}`));
+  const flagships = (gem.flagship_models || []).filter((m) => matchesQuery(`${m.name} ${m.display_name} ${m.category}`));
+  const links = gem.links || {
+    ai_studio_usage: "https://aistudio.google.com/app/usage",
+    ai_studio_keys: "https://aistudio.google.com/app/apikey",
+    cloud_metrics: "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics",
+    cloud_quotas: "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas",
+  };
+
+  const totalRem = wsAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
+  const totalQuota = wsAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
+  const acctPill = document.getElementById("gemini-accounts-pill");
+  if (acctPill) {
+    acctPill.textContent = `${fmtNum(totalRem)} / ${fmtNum(totalQuota)} credits · 2 Ultra · 2 Pro · 3 Free`;
   }
-  const gemGrid = document.getElementById("gemini-weekly-grid");
-  if (gemGrid) {
-    gemGrid.innerHTML = gemAccts.length
-      ? gemAccts
-          .map(
-            (a) => `
-          <div class="card mild-teal">
-            <div class="card-top">
-              <span class="card-title">${a.account}</span>
-              <span class="pill ${pillClass(a.status)}">${a.status}</span>
+  const ovPill = document.getElementById("overview-gemini-pill");
+  if (ovPill) {
+    ovPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.plan === "Ultra").length} Ultra (₹6,500) · ${wsAccts.filter((a) => a.plan === "Pro").length} Pro · ${wsAccts.filter((a) => a.plan === "Free").length} Free`;
+  }
+
+  // Overview (Main Page) Top Table: Workspace Gemini & Weekly Limit Details
+  const ovTbody = document.querySelector("#overview-gemini-table tbody");
+  if (ovTbody) {
+    ovTbody.innerHTML = filteredAccts
+      .map((a) => {
+        const w = a.weekly;
+        const veoBadge =
+          w.veo_status === "limit_reached"
+            ? `<span class="pill pill-sm pill-bad">Veo ${w.veo_weekly_used}/${w.veo_weekly_limit} Limit</span>`
+            : w.veo_status === "tool_unavailable"
+            ? `<span class="pill pill-sm pill-violet">Tool Off</span>`
+            : w.veo_status === "signed_out"
+            ? `<span class="pill pill-sm pill-bad">Signed Out</span>`
+            : `<span class="pill pill-sm pill-ok">Veo ${w.veo_weekly_used}/${w.veo_weekly_limit}</span>`;
+        return `
+      <tr>
+        <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
+        <td>${a.email}</td>
+        <td><span class="pill ${a.plan_badge}">${a.plan_label}</span></td>
+        <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+        <td>
+          <div class="weekly-cell">
+            <span class="weekly-main">${fmtNum(w.weekly_credit_budget)}/wk · ${fmtNum(w.gflow_images_7d)} img · ${fmtNum(w.gflow_videos_7d)} vid</span>
+            <span class="weekly-sub">${veoBadge} ${w.gflow_ops_5h > 0 ? `<span class="pill pill-sm pill-teal">${w.gflow_ops_5h} ops/5h</span>` : ""}</span>
+          </div>
+        </td>
+        <td>
+          <div><strong>${a.antigravity_reset}</strong></div>
+          <div class="weekly-sub">Wk: <span data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></div>
+        </td>
+        <td>${renderAgyTimerCell(a.name, a.plan)}</td>
+      </tr>`;
+      })
+      .join("");
+  }
+
+  const pill = document.getElementById("gemini-summary-pill");
+  if (pill) {
+    pill.className = `pill ${pillClass(gem.status)}`;
+    pill.textContent = `${gem.status || "unknown"} · ${fmtNum(gem.total_models || flagships.length)} models · ${gem.key_tail || "—"}`;
+  }
+
+  // Chart 1: Remaining vs Used Gemini Credits per Google Account
+  upsertChart("chart-gemini-models", {
+    type: "bar",
+    data: {
+      labels: wsAccts.map((a) => `${a.name} (${a.plan})`),
+      datasets: [
+        { label: "Remaining Credits", data: wsAccts.map((a) => a.remaining_credits || 0), backgroundColor: GREEN },
+        { label: "Used Credits", data: wsAccts.map((a) => a.used_credits || 0), backgroundColor: VIOLET },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: "bottom" } } },
+  });
+
+  // Chart 2: 7-Day Weekly Activity by Account
+  setText("gemini-usage-chart-title", "7-Day Weekly Activity by Account");
+  setText("gemini-usage-chart-sub", "Live rolling 7-day images, Flow videos & Gemini Web Veo clips across all 7 accounts");
+  upsertChart("chart-gemini-usage", {
+    type: "bar",
+    data: {
+      labels: wsAccts.map((a) => a.name),
+      datasets: [
+        { label: "7d Images (gflow)", data: wsAccts.map((a) => a.weekly.gflow_images_7d || 0), backgroundColor: TEAL },
+        { label: "7d Flow Videos", data: wsAccts.map((a) => a.weekly.gflow_videos_7d || 0), backgroundColor: VIOLET },
+        { label: "Veo Weekly Used", data: wsAccts.map((a) => a.weekly.veo_weekly_used || 0), backgroundColor: RED },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  });
+
+  // Table: All Workspace Google Accounts — Gemini Credits & Weekly Limits
+  const acctTbody = document.querySelector("#gemini-accounts-table tbody");
+  if (acctTbody) {
+    acctTbody.innerHTML = filteredAccts
+      .map((a) => {
+        const pct = a.used_pct != null ? Math.min(100, a.used_pct) : 0;
+        const barCls = pct >= 95 ? "bad" : pct >= 80 ? "warn" : "";
+        const w = a.weekly;
+        const veoPct = Math.min(100, w.veo_weekly_pct || 0);
+        const veoCls = veoPct >= 95 || w.veo_status === "limit_reached" ? "bad" : veoPct >= 75 ? "warn" : "";
+        const veoStatusLabel =
+          w.veo_status === "limit_reached"
+            ? "Weekly Limit Hit"
+            : w.veo_status === "tool_unavailable"
+            ? "Tool Off"
+            : w.veo_status === "signed_out"
+            ? "Signed Out"
+            : w.veo_status === "ready"
+            ? "Ready"
+            : "Idle";
+        const veoPillCls =
+          w.veo_status === "limit_reached" || w.veo_status === "signed_out"
+            ? "pill-bad"
+            : w.veo_status === "tool_unavailable"
+            ? "pill-violet"
+            : w.veo_status === "ready"
+            ? "pill-ok"
+            : "pill-teal";
+        const planSelect = `<select class="btn btn-sm btn-secondary" style="padding:2px 6px;" onchange="setGeminiPlanOverride('${a.name}', this.value)">
+          <option value="Ultra" ${a.plan === "Ultra" ? "selected" : ""}>Ultra (₹6,500 · 25K)</option>
+          <option value="Pro" ${a.plan === "Pro" ? "selected" : ""}>Pro (1K)</option>
+          <option value="Free" ${a.plan === "Free" ? "selected" : ""}>Free (100)</option>
+        </select>`;
+        return `
+        <tr>
+          <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
+          <td>${a.email}</td>
+          <td>${planSelect}</td>
+          <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+          <td>
+            <div class="weekly-cell">
+              <span class="weekly-main">${fmtNum(w.weekly_credit_budget)} / wk</span>
+              <span class="weekly-sub">${fmtNum(w.gflow_images_7d)} img · ${fmtNum(w.gflow_videos_7d)} vid · ${fmtNum(w.gflow_ops_7d)} ops</span>
+              <span class="weekly-sub">
+                ${w.gflow_ops_5h > 0 ? `<span class="pill pill-sm pill-teal">${w.gflow_ops_5h} in 5h</span>` : ""}
+                ${w.agy_weekly_pct_left != null ? `<span class="pill pill-sm pill-violet">AGY ${w.agy_weekly_pct_left}% left</span>` : ""}
+              </span>
             </div>
-            <div class="kv"><span>Tier</span><strong>${a.tier}</strong></div>
-            <div class="kv"><span>Weekly Used / Limit</span><strong>${a.weekly_used} / ${a.weekly_limit} (${a.pct_used}%)</strong></div>
-            <div class="kv"><span>Weekly Remaining</span><strong>${a.weekly_remaining}</strong></div>
-            <div class="kv"><span>Next Reset</span><strong>${a.next_reset_ist}</strong></div>
-            <div class="kv"><span>Note</span><strong>${a.note || "—"}</strong></div>
-          </div>`
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <div class="progress" style="margin:0;"><div class="progress-bar ${veoCls}" style="width:${veoPct}%"></div></div>
+              <div class="weekly-sub">
+                <strong>${w.veo_weekly_used} / ${w.veo_weekly_limit}</strong>
+                <span class="pill pill-sm ${veoPillCls}">${veoStatusLabel}</span>
+                <button class="btn btn-secondary btn-xs" title="Calibrate Weekly & 5h Limits" onclick="openWeeklyModal('${a.name}')">✎</button>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <span class="weekly-main">Wk: <span data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></span>
+              <span class="weekly-sub">${w.weekly_reset_ist}</span>
+              <div style="margin-top:2px;">${renderAgyTimerCell(a.name, a.plan)}</div>
+            </div>
+          </td>
+          <td style="min-width:110px;">
+            ${a.used_pct != null ? `<div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${pct}%"></div></div><span class="muted">${a.used_pct}% / mo</span>` : `<span class="muted">Not synced</span>`}
+          </td>
+          <td>
+            <span class="pill ${pillClass(a.authenticated ? "ok" : a.status)}">${a.authenticated ? "synced" : a.status}</span>
+            ${!a.authenticated ? `<button class="btn btn-fix" onclick="triggerFix('gflow','${a.name}','gflow auth login --browser chrome --profile ${a.name}')">⚡ Link</button>` : `<a href="https://one.google.com/ai" target="_blank" rel="noopener" style="margin-left:6px;">Plan ↗</a>`}
+          </td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  // Cards: API Keys + Console Quick Links
+  const keys = gem.keys && gem.keys.length
+    ? gem.keys
+    : [{ label: "Primary (GEMINI_API_KEY)", env_var: "GEMINI_API_KEY", key_tail: gem.key_tail || "—", status: gem.status || "unknown", http_status: gem.http_status, latency_ms: gem.latency_ms, models_count: gem.total_models }];
+
+  const cardsHtml = [
+    ...keys
+      .filter((k) => matchesQuery(`${k.label} ${k.key_tail} ${k.status}`))
+      .map(
+        (k, i) => `
+      <div class="card ${i % 2 === 0 ? "mild-teal" : "mild-violet"}">
+        <div class="card-top">
+          <span class="card-title">${k.label}</span>
+          <span class="pill ${pillClass(k.status)}">${k.status}${k.browser_live ? " · live" : ""}</span>
+        </div>
+        <div class="kv"><span>Key Tail</span><strong><code>${k.key_tail || "—"}</code></strong></div>
+        <div class="kv"><span>HTTP / Latency</span><strong>${k.http_status || "—"} · ${k.latency_ms != null ? `${k.latency_ms} ms` : "—"}</strong></div>
+        <div class="kv"><span>Models Accessible</span><strong>${fmtNum(k.models_count)}</strong></div>
+      </div>`
+      ),
+    `<div class="card mild-green">
+      <div class="card-top">
+        <span class="card-title">Live Billing, Quotas &amp; Telemetry</span>
+        <span class="pill pill-ok">${gem.monitoring_source || "ai_studio"}</span>
+      </div>
+      <div class="kv"><span>AI Studio Usage &amp; Spend</span><strong><a href="${links.ai_studio_usage}" target="_blank" rel="noopener">Open Usage ↗</a></strong></div>
+      <div class="kv"><span>AI Studio API Keys</span><strong><a href="${links.ai_studio_keys}" target="_blank" rel="noopener">Manage Keys ↗</a></strong></div>
+      <div class="kv"><span>Cloud Console Metrics</span><strong><a href="${links.cloud_metrics}" target="_blank" rel="noopener">API Metrics ↗</a></strong></div>
+      <div class="kv"><span>Cloud Console Quotas</span><strong><a href="${links.cloud_quotas}" target="_blank" rel="noopener">RPM / TPM Quotas ↗</a></strong></div>
+    </div>`,
+  ].join("");
+  const keysWrap = document.getElementById("gemini-keys-cards");
+  if (keysWrap) keysWrap.innerHTML = cardsHtml;
+
+  // Table: Flagship Models
+  const tbody = document.querySelector("#gemini-models-table tbody");
+  if (tbody) {
+    tbody.innerHTML = flagships.length
+      ? flagships
+          .map(
+            (m) => `
+        <tr>
+          <td><code>${m.name}</code></td>
+          <td><span class="pill pill-teal">${m.category || "gemini"}</span></td>
+          <td><strong>${fmtNum(m.input_token_limit)}</strong></td>
+          <td><strong>${fmtNum(m.output_token_limit)}</strong></td>
+          <td class="muted">${(m.methods || []).slice(0, 3).join(", ") || "generateContent"}</td>
+        </tr>`
           )
           .join("")
-      : `<div class="card"><p class="muted">No Gemini account weekly data found.</p></div>`;
+      : `<tr><td colspan="5" class="muted">Click "Live-Check Gemini Key" or run <code>scripts/collect_usage.py</code> to populate live model limits.</td></tr>`;
   }
 }
 
@@ -522,54 +1003,47 @@ function renderFlowMusic(data) {
   const sunoCat = fm.suno_catalog || {};
   const stems = fm.studio_music_stems || {};
 
-  const cards = [
+  // Merged into Google Flow tab: Flow Media & Audio Pool
+  const flowMediaCards = [
+    { title: "Google Flow Video, Image & Music Pool", mild: "mild-green", status: pool.active_profiles > 0 ? "ok" : "warn", rows: [["Shared Flow Credits", fmtNum(pool.shared_credits)], ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`], ["Primary Use", "Video & Image Generation (gflow-headless)"]] },
+    { title: "gflow Audio SFX Bridge", mild: "mild-teal", status: "ok", rows: [["CLI Command", "gflow audio generate"], ["Provider", "ElevenLabs Sound Effects"], ["ElevenLabs Pool", `${fmtNum(sfx.elevenlabs_remaining_chars)} chars`]] },
+  ];
+  const flowMediaEl = document.getElementById("flow-media-cards");
+  if (flowMediaEl) {
+    flowMediaEl.innerHTML = flowMediaCards
+      .map(
+        (c) => `
+      <div class="card ${c.mild}">
+        <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
+        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
+      </div>`
+      )
+      .join("");
+  }
+
+  // Separate Suno tab
+  const sunoCards = [
     ...sunoAccts.map((s, i) => ({
       title: `Suno ${s.handle}`,
       mild: i % 2 === 0 ? "mild-violet" : "mild-teal",
       status: s.status,
       rows: [["Google Account", s.email], ["Credits Left", s.credits_left != null ? fmtNum(s.credits_left) : "—"], ["Plan", s.plan || "—"], ["Status Note", s.note || "—"]],
     })),
-    { title: "Google Flow Music & Audio", mild: "mild-green", status: pool.active_profiles > 0 ? "ok" : "warn", rows: [["Shared Flow Credits", fmtNum(pool.shared_credits)], ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`], ["gflow audio SFX", `${fmtNum(sfx.elevenlabs_remaining_chars)} EL chars`]] },
-    { title: "Suno Catalog & 4-Stem WAVs", mild: "mild-teal", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
+    { title: "Suno Catalog & 4-Stem Studio WAVs", mild: "mild-green", status: stems.all_present ? "ok" : "warn", rows: [["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)], ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)], ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"]] },
   ];
 
-  const fmCardsEl = document.getElementById("flow-music-cards");
-  if (fmCardsEl) fmCardsEl.innerHTML = cards
-    .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
-    .map(
-      (c) => `
+  const sunoEl = document.getElementById("suno-cards");
+  if (sunoEl) {
+    sunoEl.innerHTML = sunoCards
+      .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
+      .map(
+        (c) => `
       <div class="card ${c.mild}">
         <div class="card-top"><span class="card-title">${c.title}</span><span class="pill ${pillClass(c.status)}">${c.status}</span></div>
         ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
       </div>`
-    )
-    .join("");
-
-  const gemAccts = (g.gemini_accounts || {}).accounts || [];
-  const gemSub = document.getElementById("gemini-weekly-sub");
-  if (gemSub && g.gemini_accounts) {
-    gemSub.textContent = `Total: ${g.gemini_accounts.total_weekly_used}/${g.gemini_accounts.total_weekly_limit} used (${g.gemini_accounts.total_weekly_remaining} remaining) · Resets ${g.gemini_accounts.next_reset_ist} · Auto-refresh 30s`;
-  }
-  const gemGrid = document.getElementById("gemini-weekly-grid");
-  if (gemGrid) {
-    gemGrid.innerHTML = gemAccts.length
-      ? gemAccts
-          .map(
-            (a) => `
-          <div class="card mild-teal">
-            <div class="card-top">
-              <span class="card-title">${a.account}</span>
-              <span class="pill ${pillClass(a.status)}">${a.status}</span>
-            </div>
-            <div class="kv"><span>Tier</span><strong>${a.tier}</strong></div>
-            <div class="kv"><span>Weekly Used / Limit</span><strong>${a.weekly_used} / ${a.weekly_limit} (${a.pct_used}%)</strong></div>
-            <div class="kv"><span>Weekly Remaining</span><strong>${a.weekly_remaining}</strong></div>
-            <div class="kv"><span>Next Reset</span><strong>${a.next_reset_ist}</strong></div>
-            <div class="kv"><span>Note</span><strong>${a.note || "—"}</strong></div>
-          </div>`
-          )
-          .join("")
-      : `<div class="card"><p class="muted">No Gemini account weekly data found.</p></div>`;
+      )
+      .join("");
   }
 }
 
@@ -668,9 +1142,42 @@ async function renderAll(data) {
     else elAccounts.push(ov);
   }
 
+  const browserGemKeys = getBrowserGeminiKeys();
+  if (browserGemKeys.length) {
+    const gem = { ...((data.google || {}).gemini_api || {}) };
+    const existingKeys = [...(gem.keys || [])];
+    for (const item of browserGemKeys) {
+      try {
+        const live = await fetchGeminiLive(item.key, item.label);
+        const idx = existingKeys.findIndex((k) => k.key_tail === live.keyEntry.key_tail);
+        if (idx >= 0) existingKeys[idx] = { ...existingKeys[idx], ...live.keyEntry };
+        else existingKeys.push(live.keyEntry);
+        if (live.keyEntry.status === "ok" && live.models.length) {
+          gem.status = "ok";
+          gem.http_status = live.keyEntry.http_status;
+          gem.latency_ms = live.keyEntry.latency_ms;
+          gem.total_models = live.models.length;
+          gem.category_counts = live.categoryCounts;
+          const order = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "text-embedding-004"];
+          const picked = [];
+          for (const fn of order) {
+            const m = live.models.find((x) => x.name === fn) || live.models.find((x) => x.name.startsWith(fn));
+            if (m && !picked.includes(m)) picked.push(m);
+          }
+          gem.flagship_models = picked.length ? picked : live.models.slice(0, 6);
+        }
+      } catch {
+        // ignore offline error
+      }
+    }
+    gem.keys = existingKeys;
+    data = { ...data, google: { ...(data.google || {}), gemini_api: gem } };
+  }
+
   renderAllKPIs(data, elAccounts);
   renderCharts(data, elAccounts);
   renderReadinessAlerts(data);
+  renderGemini(data);
   renderGoogleAI(data);
   renderGflow(data);
   renderFlowMusic(data);
@@ -679,15 +1186,70 @@ async function renderAll(data) {
   applyTabVisibility();
 }
 
-async function loadInitial() {
-  try {
-    const res = await fetch("data/status.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    await renderAll(await res.json());
-  } catch (err) {
-    showAlert(`Failed to load data/status.json: ${err.message}`, 0);
+function setLivePill(mode) {
+  const lp = document.getElementById("live-mode-pill");
+  if (!lp) return;
+  if (mode === "bridge") {
+    lp.className = "pill pill-ok live-pulse";
+    lp.textContent = "● Live Bridge (15s)";
+  } else {
+    lp.className = "pill pill-teal live-pulse";
+    lp.textContent = "● Cloud Sync (30s)";
   }
 }
+
+function scheduleNextPoll() {
+  if (pollTimerId) clearTimeout(pollTimerId);
+  pollTimerId = setTimeout(async () => {
+    if (!document.hidden) await fetchLatestStatus({ manual: false });
+    scheduleNextPoll();
+  }, livePollMs);
+}
+
+async function fetchLatestStatus({ manual = false } = {}) {
+  try {
+    const ac = new AbortController();
+    const tid = setTimeout(() => ac.abort(), 3500);
+    const url = manual ? `${LOCAL_BRIDGE_URL}?force=1&probe_youtube=1` : `${LOCAL_BRIDGE_URL}?t=${Date.now()}`;
+    const res = await fetch(url, { cache: "no-store", signal: ac.signal });
+    clearTimeout(tid);
+    if (res.ok) {
+      livePollMs = 15000;
+      setLivePill("bridge");
+      await renderAll(await res.json());
+      return true;
+    }
+  } catch {
+    // fallback to static cloud snapshot
+  }
+  try {
+    const res = await fetch(`data/status.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    livePollMs = 30000;
+    setLivePill("cloud");
+    await renderAll(await res.json());
+    return true;
+  } catch (err) {
+    if (manual || !currentData) showAlert(`Failed to load data/status.json: ${err.message}`, 0);
+    return false;
+  }
+}
+
+async function loadInitial() {
+  await fetchLatestStatus({ manual: false });
+  scheduleNextPoll();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) fetchLatestStatus({ manual: false });
+});
+
+setInterval(() => {
+  document.querySelectorAll("[data-countdown-ms]").forEach((el) => {
+    const ms = Number(el.getAttribute("data-countdown-ms"));
+    if (ms > 0) el.textContent = formatCountdown(ms);
+  });
+}, 1000);
 
 document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -698,20 +1260,18 @@ document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
   });
 });
 
-document.getElementById("search-input").addEventListener("input", (e) => {
+document.getElementById("search-input")?.addEventListener("input", (e) => {
   currentQuery = e.target.value.trim().toLowerCase();
   if (currentData) renderAll(currentData);
 });
 
-document.getElementById("btn-local-bridge").addEventListener("click", async () => {
+document.getElementById("btn-local-bridge")?.addEventListener("click", async () => {
   showAlert("Querying local bridge at http://127.0.0.1:8787/api/status …");
-  try {
-    const res = await fetch(`${LOCAL_BRIDGE_URL}?probe_youtube=1`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    await renderAll(await res.json());
+  const ok = await fetchLatestStatus({ manual: true });
+  if (ok && livePollMs === 15000) {
     showAlert("Refreshed live status from local workstation bridge!");
-  } catch {
-    showAlert("Local bridge not running. Start it with: python3 scripts/serve_local.py");
+  } else if (ok) {
+    showAlert("Local bridge not running — refreshed from Cloud Snapshot (start bridge with: python3 scripts/serve_local.py).");
   }
 });
 
@@ -748,23 +1308,77 @@ document.getElementById("el-modal-form").addEventListener("submit", async (e) =>
   showAlert(`Saved "${label}" to browser localStorage and fetched live ElevenLabs status.`);
 });
 
-loadInitial();
+document.getElementById("btn-byo-gemini").addEventListener("click", () => {
+  document.getElementById("gemini-modal").showModal();
+});
 
-// Near-real-time auto-refresh every 30s (tries Local Bridge first, then static status.json?t=...)
-setInterval(async () => {
+document.getElementById("gemini-modal-cancel").addEventListener("click", () => {
+  document.getElementById("gemini-modal").close();
+});
+
+document.getElementById("gemini-modal-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const label = document.getElementById("gemini-key-label").value.trim();
+  const key = document.getElementById("gemini-key-value").value.trim();
+  if (!label || !key) return;
+  const list = getBrowserGeminiKeys().filter((x) => x.key !== key);
+  list.push({ label, key });
+  saveBrowserGeminiKeys(list);
+  document.getElementById("gemini-modal").close();
+  document.getElementById("gemini-key-label").value = "";
+  document.getElementById("gemini-key-value").value = "";
+  if (currentData) await renderAll(currentData);
+  showAlert(`Saved "${label}" to browser localStorage and fetched live Gemini models & latency.`);
+});
+
+document.getElementById("weekly-modal-cancel")?.addEventListener("click", () => {
+  document.getElementById("weekly-modal")?.close();
+});
+
+document.getElementById("weekly-modal-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const acct = document.getElementById("weekly-acct-name").value.trim();
+  if (!acct) return;
+  const numOrNull = (id) => {
+    const v = document.getElementById(id)?.value?.trim();
+    return v === "" || v == null ? null : Number(v);
+  };
+  const nowMs = Date.now();
+  const payload = {
+    account: acct,
+    veo_weekly_used: numOrNull("weekly-veo-used"),
+    veo_weekly_limit: numOrNull("weekly-veo-limit"),
+    agy_weekly_pct_left: numOrNull("weekly-agy-w-pct"),
+    agy_weekly_reset_hours: numOrNull("weekly-agy-w-hrs"),
+    agy_5h_pct_left: numOrNull("weekly-agy-5-pct"),
+    agy_5h_reset_hours: numOrNull("weekly-agy-5-hrs"),
+  };
+  saveWeeklyOverrideLocal(acct, {
+    veo_weekly_used: payload.veo_weekly_used,
+    veo_weekly_limit: payload.veo_weekly_limit,
+    agy_weekly_pct_left: payload.agy_weekly_pct_left,
+    agy_weekly_reset_ms: payload.agy_weekly_reset_hours != null ? nowMs + payload.agy_weekly_reset_hours * 3600000 : null,
+    agy_5h_pct_left: payload.agy_5h_pct_left,
+    agy_5h_reset_ms: payload.agy_5h_reset_hours != null ? nowMs + payload.agy_5h_reset_hours * 3600000 : null,
+  });
+  document.getElementById("weekly-modal")?.close();
   try {
-    const r = await fetch(`http://127.0.0.1:8787/api/status?t=${Date.now()}`, { cache: "no-store" });
+    const r = await fetch(`${LOCAL_BRIDGE_BASE}/api/weekly-override`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
     if (r.ok) {
-      currentData = await r.json();
-      await renderAll(currentData);
+      const d = await r.json();
+      if (d.status) await renderAll(d.status);
+      showAlert(`Saved weekly limits for ${acct} to Local Bridge & browser.`);
       return;
     }
-  } catch (_) {}
-  try {
-    const r2 = await fetch(`data/status.json?t=${Date.now()}`, { cache: "no-store" });
-    if (r2.ok) {
-      currentData = await r2.json();
-      await renderAll(currentData);
-    }
-  } catch (_) {}
-}, 30000);
+  } catch {
+    // bridge offline; browser override already saved
+  }
+  if (currentData) await renderAll(currentData);
+  showAlert(`Saved weekly limits for ${acct} in browser localStorage.`);
+});
+
+loadInitial();
