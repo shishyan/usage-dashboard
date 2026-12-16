@@ -5,6 +5,7 @@ const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
 const TEAL = "#0d9488";
 const GREEN = "#16a34a";
 const VIOLET = "#7c3aed";
+const RED = "#e11d48";
 
 let currentData = null;
 let currentTab = "overview";
@@ -282,7 +283,7 @@ function renderCharts(data, elAccounts) {
       labels: elAccounts.map((a) => a.label),
       datasets: [
         { label: "Remaining Chars", data: elAccounts.map((a) => a.remaining_chars || 0), backgroundColor: GREEN },
-        { label: "Used Chars", data: elAccounts.map((a) => a.used_chars || 0), backgroundColor: VIOLET },
+        { label: "Used Chars", data: elAccounts.map((a) => a.used_chars || 0), backgroundColor: RED },
       ],
     },
     options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } },
@@ -379,8 +380,8 @@ function renderReadinessAlerts(data) {
 
   const warnCount = alerts.filter((a) => a.status !== "ok").length;
   const pill = document.getElementById("readiness-pill");
-  pill.className = `pill ${warnCount ? "pill-violet" : "pill-green"}`;
-  pill.textContent = warnCount ? `${warnCount} item(s) to watch` : "All systems go";
+  pill.className = `pill ${warnCount ? "pill-red" : "pill-green"}`;
+  pill.textContent = warnCount ? `${warnCount} item(s) need attention` : "All systems go";
 
   document.getElementById("readiness-alerts").innerHTML = alerts
     .map(

@@ -21,6 +21,10 @@
   --violet-border: #ddd6fe;
   --violet-mild: #f5f3ff;
 
+  --red: #e11d48;
+  --red-border: #fecdd3;
+  --red-mild: #fff1f2;
+
   --radius: 12px;
   --shadow: 0 1px 3px rgba(17, 24, 39, 0.05), 0 1px 2px rgba(17, 24, 39, 0.03);
 }
@@ -125,13 +129,13 @@ code {
 .btn-primary:hover { background: #6d28d9; border-color: #6d28d9; }
 .btn-sm { padding: 5px 10px; font-size: 0.76rem; }
 .btn-fix {
-  background: var(--violet-mild);
-  color: var(--violet);
-  border-color: var(--violet-border);
+  background: var(--red-mild);
+  color: var(--red);
+  border-color: var(--red-border);
   padding: 4px 10px;
   font-size: 0.75rem;
 }
-.btn-fix:hover { background: #ede9fe; border-color: var(--violet); }
+.btn-fix:hover { background: #ffe4e6; border-color: var(--red); }
 
 .pill {
   display: inline-flex;
@@ -148,7 +152,8 @@ code {
 }
 .pill-green, .pill-ok { background: var(--green-mild); color: var(--green); border-color: var(--green-border); }
 .pill-teal { background: var(--teal-mild); color: var(--teal); border-color: var(--teal-border); }
-.pill-violet, .pill-warn, .pill-bad { background: var(--violet-mild); color: var(--violet); border-color: var(--violet-border); }
+.pill-violet { background: var(--violet-mild); color: var(--violet); border-color: var(--violet-border); }
+.pill-red, .pill-warn, .pill-bad { background: var(--red-mild); color: var(--red); border-color: var(--red-border); }
 
 .acct-cell { display: inline-flex; align-items: center; gap: 9px; }
 .acct-badge {
@@ -322,14 +327,15 @@ code {
 .card.mild-teal { background: var(--teal-mild); border-color: var(--teal-border); }
 .card.mild-green { background: var(--green-mild); border-color: var(--green-border); }
 .card.mild-violet { background: var(--violet-mild); border-color: var(--violet-border); }
+.card.mild-red { background: var(--red-mild); border-color: var(--red-border); }
 
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .card-title { font-weight: 700; font-size: 0.92rem; color: var(--text); }
 
 .progress { height: 7px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
-.progress-bar { height: 100%; border-radius: 999px; background: var(--teal); }
+.progress-bar { height: 100%; border-radius: 999px; background: var(--green); }
 .progress-bar.warn { background: var(--violet); }
-.progress-bar.bad { background: var(--violet); }
+.progress-bar.bad { background: var(--red); }
 
 .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 0.81rem; color: var(--muted); }
 .kv strong { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
