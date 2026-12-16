@@ -150,6 +150,22 @@ code {
 .pill-teal { background: var(--teal-mild); color: var(--teal); border-color: var(--teal-border); }
 .pill-violet, .pill-warn, .pill-bad { background: var(--violet-mild); color: var(--violet); border-color: var(--violet-border); }
 
+.acct-cell { display: inline-flex; align-items: center; gap: 9px; }
+.acct-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.acct-teal { background: var(--teal-mild); color: var(--teal); border: 1px solid var(--teal-border); }
+.acct-green { background: var(--green-mild); color: var(--green); border: 1px solid var(--green-border); }
+.acct-violet { background: var(--violet-mild); color: var(--violet); border: 1px solid var(--violet-border); }
+
 .alert {
   padding: 12px 16px;
   border-radius: var(--radius);

@@ -32,6 +32,23 @@ const pillClass = (status) => {
   return "pill-violet";
 };
 
+function acctBadge(nameOrEmail) {
+  const raw = String(nameOrEmail || "ACC").replace(/^@/, "").trim().toUpperCase();
+  const code = raw.slice(0, 3);
+  const colorMap = {
+    GUR: "acct-green",
+    SHI: "acct-teal",
+    SAS: "acct-violet",
+    NAG: "acct-teal",
+    INF: "acct-violet",
+    KAR: "acct-green",
+    LOT: "acct-teal",
+    TAM: "acct-green",
+  };
+  const cls = colorMap[code] || "acct-teal";
+  return `<span class="acct-badge ${cls}">${code}</span>`;
+}
+
 function showAlert(msg, timeoutMs = 6000) {
   const el = document.getElementById("alert-banner");
   el.textContent = msg;
@@ -409,7 +426,7 @@ function renderGoogleAI(data) {
     .map(
       (a) => `
       <tr>
-        <td><strong>${a.name}</strong></td>
+        <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
         <td>${a.email}</td>
         <td>${a.role}</td>
         <td><strong>${a.compute_units != null ? `${a.compute_units} CU` : "—"}</strong></td>
@@ -459,7 +476,7 @@ function renderGflow(data) {
     .map(
       (p) => `
       <tr>
-        <td><strong>${p.profile}</strong> ${p.is_default ? '<span class="pill pill-teal">default</span>' : ""}</td>
+        <td><span class="acct-cell">${acctBadge(p.profile)}<strong>${p.profile}</strong> ${p.is_default ? '<span class="pill pill-teal">default</span>' : ""}</span></td>
         <td>${p.email || "—"}</td>
         <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
         <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
@@ -550,7 +567,7 @@ function renderYouTube(data) {
   document.getElementById("yt-totals-pill").textContent = `${fmtNum(totalSubs)} subs · ${fmtNum(totalViews)} total views`;
 
   document.querySelector("#channels-table tbody").innerHTML = channels
-    .map((c) => `<tr><td><strong>${c.title}</strong></td><td><code>${c.handle}</code></td><td>${c.account}</td><td><strong>${fmtNum(c.subscribers)}</strong></td><td><strong>${fmtNum(c.total_views)}</strong></td><td>${fmtNum(c.video_count)}</td><td><a href="${c.studio_url}" target="_blank" rel="noopener">Open Studio ↗</a></td></tr>`)
+    .map((c) => `<tr><td><span class="acct-cell">${acctBadge(c.handle)}<strong>${c.title}</strong></span></td><td><code>${c.handle}</code></td><td>${c.account}</td><td><strong>${fmtNum(c.subscribers)}</strong></td><td><strong>${fmtNum(c.total_views)}</strong></td><td>${fmtNum(c.video_count)}</td><td><a href="${c.studio_url}" target="_blank" rel="noopener">Open Studio ↗</a></td></tr>`)
     .join("");
 
   const tokens = (g.youtube_tokens || []).filter((t) => matchesQuery(`${t.name} ${t.channel_title || ""} ${t.status}`));
