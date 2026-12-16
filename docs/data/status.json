@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 12:22:56 IST",
-  "generated_at_utc": "2026-12-16T06:52:56Z",
+  "generated_at_ist": "2026-12-16 17:57:09 IST",
+  "generated_at_utc": "2026-12-16T12:27:09Z",
   "elevenlabs": {
     "accounts": [
       {
@@ -12,10 +12,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 230431,
+        "used_chars": 239654,
         "limit_chars": 600026,
-        "remaining_chars": 369595,
-        "used_pct": 38.4,
+        "remaining_chars": 360372,
+        "used_pct": 39.9,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -48,9 +48,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 351652,
+    "total_used_chars": 360875,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 369600,
+    "total_remaining_chars": 360377,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -91,8 +91,8 @@
     }
   },
   "gflow": {
-    "status": "ok",
-    "total_credits": 56,
+    "status": "partial",
+    "total_credits": 156,
     "count": 5,
     "profiles": [
       {
@@ -114,7 +114,7 @@
         "email": "nagaraj957@gmail.com",
         "is_default": false,
         "authenticated": true,
-        "credits": 1,
+        "credits": 51,
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -142,7 +142,7 @@
         "email": "shishyan@gmail.com",
         "is_default": false,
         "authenticated": true,
-        "credits": 0,
+        "credits": 50,
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -170,7 +170,7 @@
   "flow_music": {
     "google_flow_audio_pool": {
       "provider": "Google Flow (flow.google.com)",
-      "shared_credits": 56,
+      "shared_credits": 156,
       "active_profiles": 4,
       "total_profiles": 5,
       "note": "Google Flow Music & Sound share the Flow account credit pool."
@@ -178,7 +178,7 @@
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 369600
+      "elevenlabs_remaining_chars": 360377
     },
     "suno_accounts": [
       {
@@ -221,7 +221,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-05 04:10:33",
-        "next_reset_ist": "2026-12-16 12:30 IST",
+        "next_reset_ist": "2026-12-17 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=472322435541"
       },
@@ -232,7 +232,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
-        "next_reset_ist": "2026-12-16 12:30 IST",
+        "next_reset_ist": "2026-12-17 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=623794382117"
       },
@@ -243,7 +243,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-08 04:06:55",
-        "next_reset_ist": "2026-12-16 12:30 IST",
+        "next_reset_ist": "2026-12-17 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=839236964216"
       },
@@ -254,7 +254,7 @@
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
-        "next_reset_ist": "2026-12-16 12:30 IST",
+        "next_reset_ist": "2026-12-17 12:30 IST",
         "status": "available",
         "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=942198183044"
       }
@@ -263,11 +263,11 @@
       {
         "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
         "handle": "@guru-kula-desam",
-        "title": "குரு குல தேசம் (Guru Kula Desam)",
+        "title": "@guru-kula-desam",
         "account": "gurukuladesam@gmail.com",
-        "subscribers": 322,
-        "total_views": 103227,
-        "video_count": 422,
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
         "studio_url": "https://studio.youtube.com/channel/UCPqB1A_WzpLJec6q69BOO3Q"
       },
       {
@@ -292,42 +292,42 @@
       },
       {
         "channel_id": "UCDdEZ6CPCr6tIzWdDY9mzxg",
-        "handle": "@tamildailylife",
-        "title": "தமிழர் பண்பாடு (வாழ்வியல் நெறி) #TamilVirtues",
+        "handle": "@TamilDailyLife",
+        "title": "@TamilDailyLife",
         "account": "tamildailylife / gurukuladesam",
-        "subscribers": 5,
-        "total_views": 1534,
-        "video_count": 34,
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
         "studio_url": "https://studio.youtube.com/channel/UCDdEZ6CPCr6tIzWdDY9mzxg"
       },
       {
         "channel_id": "UCmixCKV4uTv3wIp634IRLXg",
         "handle": "@karmicgenie",
-        "title": "Karmic Genie ",
+        "title": "@karmicgenie",
         "account": "karmicgenieshow@gmail.com",
-        "subscribers": 9,
-        "total_views": 4026,
-        "video_count": 167,
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
         "studio_url": "https://studio.youtube.com/channel/UCmixCKV4uTv3wIp634IRLXg"
       },
       {
         "channel_id": "UCcJFqC7z0f-ARNcJadKiKpQ",
         "handle": "@influenzian",
-        "title": "Influenzian",
+        "title": "@influenzian",
         "account": "influenzian@gmail.com",
-        "subscribers": 2,
-        "total_views": 3013,
-        "video_count": 130,
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
         "studio_url": "https://studio.youtube.com/channel/UCcJFqC7z0f-ARNcJadKiKpQ"
       },
       {
         "channel_id": "UCYBmbzfDMh2xmV5Z-Ms59AQ",
-        "handle": "@lotusnaga",
-        "title": "Thamarai Nagarajan",
+        "handle": "@ThamaraiNagarajan",
+        "title": "@ThamaraiNagarajan",
         "account": "lotusnaga@gmail.com",
-        "subscribers": 96,
-        "total_views": 29989,
-        "video_count": 103,
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
         "studio_url": "https://studio.youtube.com/channel/UCYBmbzfDMh2xmV5Z-Ms59AQ"
       }
     ],
@@ -337,154 +337,127 @@
         "has_refresh_token": true,
         "expiry": "2026-12-02T04:56:06.557060Z",
         "scopes_count": 2,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
         "expiry": "2026-12-16T07:10:23.048384Z",
         "scopes_count": 1,
-        "status": "quota_exceeded",
-        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+        "status": "configured"
       },
       {
         "name": "token_942198183044",
         "has_refresh_token": true,
         "expiry": "2026-11-25T20:47:31.390012Z",
         "scopes_count": 1,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
         "expiry": "2026-12-16T07:10:22.224554Z",
         "scopes_count": 1,
-        "status": "ok",
-        "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
-        "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
-        "subscribers": 322,
-        "total_views": 103227,
-        "video_count": 422
+        "status": "configured"
       },
       {
         "name": "token_gkd_942198183044",
         "has_refresh_token": true,
         "expiry": "2026-11-26T15:03:43.691877Z",
         "scopes_count": 1,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_gurukuladesam",
         "has_refresh_token": true,
         "expiry": "2026-12-02T04:56:08.537894Z",
         "scopes_count": 2,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_gurukuladesam2",
         "has_refresh_token": true,
         "expiry": "2026-12-02T04:56:08.988783Z",
         "scopes_count": 1,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_gurukuladesam_472322435541",
         "has_refresh_token": true,
         "expiry": "2026-12-09T17:04:59.756416Z",
         "scopes_count": 2,
-        "status": "error",
-        "error": "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant', 'error_description': 'Token has been expired or revoked.'})"
+        "status": "configured"
       },
       {
         "name": "token_gurukuladesam_942198183044",
         "has_refresh_token": true,
         "expiry": "2026-11-25T20:47:32.462196Z",
         "scopes_count": 1,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_gurukuladesam_flagship",
         "has_refresh_token": true,
         "expiry": "2026-12-16T06:27:59Z",
         "scopes_count": 3,
-        "status": "ok",
-        "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
-        "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
-        "subscribers": 322,
-        "total_views": 103227,
-        "video_count": 422
+        "status": "configured"
       },
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T07:10:01.053197Z",
+        "expiry": "2026-12-16T13:10:01.819926Z",
         "scopes_count": 3,
-        "status": "quota_exceeded",
-        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+        "status": "configured"
       },
       {
         "name": "token_intelligentian",
         "has_refresh_token": true,
         "expiry": "2026-12-02T04:56:10.356455Z",
         "scopes_count": 4,
-        "status": "error",
-        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+        "status": "configured"
       },
       {
         "name": "token_karmicgenie",
         "has_refresh_token": true,
-        "expiry": "2026-12-15T09:39:19.401938Z",
+        "expiry": "2026-12-16T09:35:01.446166Z",
         "scopes_count": 3,
-        "status": "quota_exceeded",
-        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+        "status": "configured"
       },
       {
         "name": "token_lotusnaga",
         "has_refresh_token": true,
         "expiry": "2026-12-15T12:53:06.055067Z",
         "scopes_count": 3,
-        "status": "ok",
-        "channel_id": "UCYBmbzfDMh2xmV5Z-Ms59AQ",
-        "channel_title": "Thamarai Nagarajan",
-        "subscribers": 96,
-        "total_views": 29989,
-        "video_count": 103
+        "status": "configured"
       },
       {
         "name": "token_tamildailylife",
         "has_refresh_token": true,
         "expiry": "2026-12-15T18:00:39.774845Z",
         "scopes_count": 3,
-        "status": "quota_exceeded",
-        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+        "status": "configured"
       }
     ],
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1349438061744,
-      "free_bytes": 20466137400496,
+      "used_bytes": 1403582984578,
+      "free_bytes": 20411992477662,
       "trashed_bytes": 9781975435,
-      "used_pct": 6.14
+      "used_pct": 6.38
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
-      "compute_units_balance": 684.37,
-      "usage_rate_per_hr": 2.17,
-      "est_hours_remaining": 315.4,
+      "compute_units_balance": 675.62,
+      "usage_rate_per_hr": 1.32,
+      "est_hours_remaining": 511.8,
       "active_assignments": 1,
       "active_sessions": [
         {
-          "alias": "?",
-          "endpoint": "gpu-t4-hm-ass1a0-2j2bint2d703c",
+          "alias": "paasam_render_gpu",
+          "endpoint": "gpu-t4-s-ass1a0-3m7jxz6yy093e",
           "hardware": "T4",
-          "shape": "High-RAM",
+          "shape": "Standard",
           "variant": "GPU"
         }
       ],
@@ -504,8 +477,8 @@
           "email": "shishyan@gmail.com",
           "role": "Primary Personal / GitHub / Drive",
           "colab_configured": true,
-          "compute_units": 684.37,
-          "usage_rate_per_hr": 2.17,
+          "compute_units": 675.62,
+          "usage_rate_per_hr": 1.32,
           "active_gpus": 1,
           "status": "active"
         },
@@ -565,219 +538,60 @@
     "gemini_api": {
       "status": "ok",
       "http_status": 200,
-      "key_tail": "...sSLg",
-      "latency_ms": null,
-      "workspace_accounts": [
+      "key_tail": "...sSLg"
+    },
+    "gemini_accounts": {
+      "accounts": [
         {
-          "name": "gurukuladesam",
-          "email": "gurukuladesam@gmail.com",
-          "role": "Flagship / Guru Kula Desam",
-          "plan": "Pro",
-          "plan_label": "Pro",
-          "price_inr": 1950,
-          "antigravity_reset": "5h rolling",
-          "monthly_credits": 1000,
-          "remaining_credits": 5,
-          "used_credits": 995,
-          "used_pct": 99.5,
-          "authenticated": true,
-          "status": "ok",
-          "sku": null
+          "account": "shishyan@gmail.com",
+          "tier": "Pro / Ultra",
+          "weekly_used": 18,
+          "weekly_limit": 20,
+          "weekly_remaining": 2,
+          "pct_used": 90.0,
+          "status": "limit_reached",
+          "next_reset_ist": "2026-12-21 00:00 IST",
+          "note": "Reached weekly Veo video limit at scene 19"
         },
         {
-          "name": "shishyan",
-          "email": "shishyan@gmail.com",
-          "role": "Primary Personal / GitHub / Drive",
-          "plan": "Ultra",
-          "plan_label": "Ultra (₹6,500)",
-          "price_inr": 6500,
-          "antigravity_reset": "5h rolling",
-          "monthly_credits": 25000,
-          "remaining_credits": 0,
-          "used_credits": 25000,
-          "used_pct": 100.0,
-          "authenticated": true,
-          "status": "ok",
-          "sku": null
+          "account": "gurukuladesam@gmail.com",
+          "tier": "Ultra",
+          "weekly_used": 20,
+          "weekly_limit": 20,
+          "weekly_remaining": 0,
+          "pct_used": 100.0,
+          "status": "limit_reached",
+          "next_reset_ist": "2026-12-21 00:00 IST",
+          "note": "Reached weekly Veo video limit at scene 23"
         },
         {
-          "name": "sashanaga",
-          "email": "sashanaga@gmail.com",
-          "role": "Flow Default / Production",
-          "plan": "Pro",
-          "plan_label": "Pro",
-          "price_inr": 1950,
-          "antigravity_reset": "5h rolling",
-          "monthly_credits": 1000,
-          "remaining_credits": 50,
-          "used_credits": 950,
-          "used_pct": 95.0,
-          "authenticated": true,
-          "status": "ok",
-          "sku": null
+          "account": "sashanaga@gmail.com",
+          "tier": "Standard",
+          "weekly_used": 0,
+          "weekly_limit": 10,
+          "weekly_remaining": 10,
+          "pct_used": 0.0,
+          "status": "no_create_video",
+          "next_reset_ist": "2026-12-21 00:00 IST",
+          "note": "Create video tool unavailable on web"
         },
         {
-          "name": "nagaraj957",
-          "email": "nagaraj957@gmail.com",
-          "role": "Google Flow / Secondary",
-          "plan": "Ultra",
-          "plan_label": "Ultra (₹6,500)",
-          "price_inr": 6500,
-          "antigravity_reset": "5h rolling",
-          "monthly_credits": 25000,
-          "remaining_credits": 1,
-          "used_credits": 24999,
-          "used_pct": 100.0,
-          "authenticated": true,
-          "status": "ok",
-          "sku": null
-        },
-        {
-          "name": "influenzian",
-          "email": "influenzian@gmail.com",
-          "role": "Influenzian Channel & Studio",
-          "plan": "Free",
-          "plan_label": "Free",
-          "price_inr": 0,
-          "antigravity_reset": "Weekly (7d)",
-          "monthly_credits": 100,
-          "remaining_credits": null,
-          "used_credits": null,
-          "used_pct": null,
-          "authenticated": false,
-          "status": "not_linked",
-          "sku": null
-        },
-        {
-          "name": "karmicgenie",
-          "email": "karmicgenieshow@gmail.com",
-          "role": "Karmic Genie Show",
-          "plan": "Free",
-          "plan_label": "Free",
-          "price_inr": 0,
-          "antigravity_reset": "Weekly (7d)",
-          "monthly_credits": 100,
-          "remaining_credits": null,
-          "used_credits": null,
-          "used_pct": null,
-          "authenticated": false,
-          "status": "not_linked",
-          "sku": null
-        },
-        {
-          "name": "lotusnaga",
-          "email": "lotusnaga@gmail.com",
-          "role": "Lotus Naga / Thamarai",
-          "plan": "Free",
-          "plan_label": "Free",
-          "price_inr": 0,
-          "antigravity_reset": "Weekly (7d)",
-          "monthly_credits": 100,
-          "remaining_credits": null,
-          "used_credits": null,
-          "used_pct": null,
-          "authenticated": false,
-          "status": "not_linked",
-          "sku": null
+          "account": "nagaraj957@gmail.com",
+          "tier": "Standard",
+          "weekly_used": 0,
+          "weekly_limit": 10,
+          "weekly_remaining": 10,
+          "pct_used": 0.0,
+          "status": "signed_out",
+          "next_reset_ist": "2026-12-21 00:00 IST",
+          "note": "Session signed out on gemini.google.com"
         }
       ],
-      "keys": [
-        {
-          "label": "Primary (GEMINI_API_KEY)",
-          "env_var": "GEMINI_API_KEY",
-          "key_tail": "...sSLg",
-          "status": "ok",
-          "http_status": 200,
-          "latency_ms": null,
-          "models_count": 6
-        }
-      ],
-      "total_models": 6,
-      "category_counts": {
-        "gemini_2_5": 3,
-        "gemini_2_0": 2,
-        "imagen_veo": 0,
-        "embeddings": 1,
-        "other": 0
-      },
-      "flagship_models": [
-        {
-          "name": "gemini-2.5-pro",
-          "display_name": "Gemini 2.5 Pro",
-          "category": "gemini_2_5",
-          "input_token_limit": 1048576,
-          "output_token_limit": 65536,
-          "methods": [
-            "generateContent",
-            "countTokens"
-          ]
-        },
-        {
-          "name": "gemini-2.5-flash",
-          "display_name": "Gemini 2.5 Flash",
-          "category": "gemini_2_5",
-          "input_token_limit": 1048576,
-          "output_token_limit": 65536,
-          "methods": [
-            "generateContent",
-            "countTokens"
-          ]
-        },
-        {
-          "name": "gemini-2.5-flash-lite",
-          "display_name": "Gemini 2.5 Flash-Lite",
-          "category": "gemini_2_5",
-          "input_token_limit": 1048576,
-          "output_token_limit": 65536,
-          "methods": [
-            "generateContent",
-            "countTokens"
-          ]
-        },
-        {
-          "name": "gemini-2.0-flash",
-          "display_name": "Gemini 2.0 Flash",
-          "category": "gemini_2_0",
-          "input_token_limit": 1048576,
-          "output_token_limit": 8192,
-          "methods": [
-            "generateContent",
-            "countTokens"
-          ]
-        },
-        {
-          "name": "gemini-2.0-flash-lite",
-          "display_name": "Gemini 2.0 Flash-Lite",
-          "category": "gemini_2_0",
-          "input_token_limit": 1048576,
-          "output_token_limit": 8192,
-          "methods": [
-            "generateContent",
-            "countTokens"
-          ]
-        },
-        {
-          "name": "text-embedding-004",
-          "display_name": "Text Embedding 004",
-          "category": "embeddings",
-          "input_token_limit": 2048,
-          "output_token_limit": 768,
-          "methods": [
-            "embedContent"
-          ]
-        }
-      ],
-      "monitoring_source": "ai_studio_console",
-      "gcp_project": null,
-      "requests_24h": null,
-      "errors_24h": null,
-      "daily_requests": [],
-      "links": {
-        "ai_studio_usage": "https://aistudio.google.com/app/usage",
-        "ai_studio_keys": "https://aistudio.google.com/app/apikey",
-        "cloud_metrics": "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/metrics",
-        "cloud_quotas": "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas"
-      }
+      "total_weekly_used": 38,
+      "total_weekly_limit": 60,
+      "total_weekly_remaining": 22,
+      "next_reset_ist": "2026-12-21 00:00 IST",
+      "updated_ist": "2026-12-16 17:57:09 IST"
     }
   }
 }

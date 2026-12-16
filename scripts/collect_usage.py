@@ -917,6 +917,72 @@ def collect_youtube_and_google(
         "google_drive": drive_info,
         "google_colab": collect_colab_usage(),
         "gemini_api": gemini_info,
+        "gemini_accounts": collect_gemini_weekly_accounts(),
+    }
+
+
+def collect_gemini_weekly_accounts() -> dict[str, Any]:
+    """Track weekly Gemini / Veo usage & limit details per Google account."""
+    import datetime
+    now_ist = datetime.datetime.now(IST)
+    # Next Monday 00:00 IST weekly reset
+    days_ahead = (7 - now_ist.weekday()) % 7 or 7
+    next_reset = (now_ist + datetime.timedelta(days=days_ahead)).replace(hour=0, minute=0, second=0, microsecond=0)
+    reset_str = next_reset.strftime("%Y-%m-%d %H:%M IST")
+
+    # Known Gemini accounts + live status from batch_status.json if present
+    accounts_cfg = [
+        {"account": "shishyan@gmail.com", "tier": "Pro / Ultra", "weekly_limit": 20, "default_used": 18, "default_status": "limit_reached", "note": "Reached weekly Veo video limit at scene 19"},
+        {"account": "gurukuladesam@gmail.com", "tier": "Ultra", "weekly_limit": 20, "default_used": 20, "default_status": "limit_reached", "note": "Reached weekly Veo video limit at scene 23"},
+        {"account": "sashanaga@gmail.com", "tier": "Standard", "weekly_limit": 10, "default_used": 0, "default_status": "no_create_video", "note": "Create video tool unavailable on web"},
+        {"account": "nagaraj957@gmail.com", "tier": "Standard", "weekly_limit": 10, "default_used": 0, "default_status": "signed_out", "note": "Session signed out on gemini.google.com"},
+    ]
+
+    batch_status_path = Path("/tmp/ad_silent_98/batch_status.json")
+    live_profiles: dict[str, str] = {}
+    if batch_status_path.exists():
+        try:
+            bs = json.loads(batch_status_path.read_text(encoding="utf-8"))
+            live_profiles = bs.get("profiles") or {}
+        except Exception:
+            pass
+
+    accounts = []
+    total_used = 0
+    total_limit = 0
+    for cfg in accounts_cfg:
+        acct = cfg["account"]
+        used = cfg["default_used"]
+        limit = cfg["weekly_limit"]
+        status = cfg["default_status"]
+        note = cfg["note"]
+        if acct in live_profiles:
+            note = live_profiles[acct]
+            if "active" in note.lower():
+                status = "ready"
+        rem = max(0, limit - used)
+        pct = round((used / limit) * 100, 1) if limit > 0 else 0.0
+        total_used += used
+        total_limit += limit
+        accounts.append({
+            "account": acct,
+            "tier": cfg["tier"],
+            "weekly_used": used,
+            "weekly_limit": limit,
+            "weekly_remaining": rem,
+            "pct_used": pct,
+            "status": status,
+            "next_reset_ist": reset_str,
+            "note": note,
+        })
+
+    return {
+        "accounts": accounts,
+        "total_weekly_used": total_used,
+        "total_weekly_limit": total_limit,
+        "total_weekly_remaining": max(0, total_limit - total_used),
+        "next_reset_ist": reset_str,
+        "updated_ist": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
     }
 
 
