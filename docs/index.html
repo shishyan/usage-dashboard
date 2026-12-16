@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unified Usage &amp; Quota Dashboard — Google, gflow, Flow Music &amp; ElevenLabs</title>
+  <title>AI Agent Ops &amp; Usage Dashboard — Google AI, gflow, Flow Music &amp; ElevenLabs</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="bg-glow"></div>
@@ -14,8 +15,8 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <div>
-          <h1>Unified Usage &amp; Quota Dashboard</h1>
-          <p class="subtitle">Google Accounts · YouTube API Pool · gflow · Flow Music · ElevenLabs</p>
+          <h1>AI Agent Operations &amp; Quota Dashboard</h1>
+          <p class="subtitle">Google AI &amp; Colab GPU · Google Flow · Flow Music &amp; Suno · ElevenLabs · YouTube</p>
         </div>
       </div>
 
@@ -25,7 +26,7 @@
           ⟳ Local Bridge Refresh
         </button>
         <button id="btn-byo-el" class="btn btn-primary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
-          + ElevenLabs Key (Browser)
+          + ElevenLabs Key
         </button>
       </div>
     </div>
@@ -34,90 +35,125 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- Top KPI Strip -->
+    <!-- Top KPI Strip (Ordered: Google AI -> gflow -> Flow Music -> ElevenLabs -> YouTube) -->
     <section class="kpi-grid" id="kpi-grid"></section>
 
-    <!-- Filter Tabs -->
-    <nav class="tabs" aria-label="Dashboard sections">
-      <button class="tab active" data-filter="all">All Services</button>
-      <button class="tab" data-filter="elevenlabs">ElevenLabs</button>
-      <button class="tab" data-filter="gflow">gflow</button>
-      <button class="tab" data-filter="flow-music">Flow Music &amp; Audio</button>
-      <button class="tab" data-filter="google">Google &amp; YouTube</button>
-      <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, emails, channels…" />
+    <!-- Navigation Tabs + Search -->
+    <nav class="tabs" aria-label="Dashboard tabs">
+      <button class="tab active" data-tab="overview">Overview &amp; Agent Readiness</button>
+      <button class="tab" data-tab="google-ai">1. Google AI &amp; Colab / Cloud</button>
+      <button class="tab" data-tab="gflow">2. Google Flow (gflow)</button>
+      <button class="tab" data-tab="flow-music">3. Flow Music &amp; Suno</button>
+      <button class="tab" data-tab="elevenlabs">4. ElevenLabs</button>
+      <button class="tab" data-tab="youtube">5. YouTube Channels</button>
+      <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- ElevenLabs Section -->
-    <section class="panel" data-section="elevenlabs">
-      <div class="panel-header">
-        <div>
-          <h2>ElevenLabs TTS &amp; Voiceover Quotas</h2>
-          <p class="panel-sub">Live character balances from <code>/v1/user/subscription</code> + pending episode queue</p>
+    <!-- TAB: OVERVIEW & AGENT READINESS -->
+    <section class="tab-panel" data-tab-panel="overview">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Agent Uninterrupted Operations — Actionable Alerts</h2>
+            <p class="panel-sub">Immediate bottlenecks that could pause rendering, image/video generation, or uploads</p>
+          </div>
+          <span id="readiness-pill" class="pill pill-ok">Checking…</span>
         </div>
-        <button id="btn-refresh-el-browser" class="btn btn-sm btn-secondary">⟳ Live-Check Browser Keys</button>
+        <div id="readiness-alerts" class="card-grid"></div>
       </div>
-      <div id="elevenlabs-cards" class="card-grid"></div>
-      <div id="pending-queue-wrap" class="subpanel"></div>
+
+      <div class="charts-grid">
+        <div class="panel chart-card">
+          <div class="panel-header">
+            <div>
+              <h2>1. Google Drive &amp; Cloud AI Quota</h2>
+              <p class="panel-sub">20 TB Drive capacity &amp; Colab GPU compute units</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-drive"></canvas></div>
+        </div>
+
+        <div class="panel chart-card">
+          <div class="panel-header">
+            <div>
+              <h2>2. Google Flow (<code>gflow</code>) Credits</h2>
+              <p class="panel-sub">Credits by active Google profile</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-gflow"></canvas></div>
+        </div>
+
+        <div class="panel chart-card">
+          <div class="panel-header">
+            <div>
+              <h2>3. ElevenLabs Character Pool</h2>
+              <p class="panel-sub">Primary: GuruKulaDesam · Secondary: ShishyanTM</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-elevenlabs"></canvas></div>
+        </div>
+
+        <div class="panel chart-card">
+          <div class="panel-header">
+            <div>
+              <h2>4. YouTube Network (Views &amp; Subs)</h2>
+              <p class="panel-sub">Live metrics across all 7 channels</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-youtube"></canvas></div>
+        </div>
+      </div>
     </section>
 
-    <!-- gflow Section -->
-    <section class="panel" data-section="gflow">
-      <div class="panel-header">
-        <div>
-          <h2>Google Flow (<code>gflow</code>) Profiles &amp; Credits</h2>
-          <p class="panel-sub">Saved Flow sessions in <code>~/.local/share/gflow-cli</code></p>
+    <!-- TAB 1: GOOGLE AI & COLAB / CLOUD -->
+    <section class="tab-panel hidden" data-tab-panel="google-ai">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Google Colab GPU Usage &amp; Active Assignments</h2>
+            <p class="panel-sub">Compute units balance, burn rate/hr, active L4/T4 GPUs &amp; per-account Colab status</p>
+          </div>
+          <span id="colab-summary-pill" class="pill">—</span>
         </div>
-        <span id="gflow-summary-pill" class="pill">—</span>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table" id="gflow-table">
-          <thead>
-            <tr>
-              <th>Profile</th>
-              <th>Google Account</th>
-              <th>Status</th>
-              <th>Credits</th>
-              <th>Notes / Remediation</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Flow Music & Audio Section -->
-    <section class="panel" data-section="flow-music">
-      <div class="panel-header">
-        <div>
-          <h2>Flow Music &amp; Audio Production Status</h2>
-          <p class="panel-sub">Google Flow Music/Audio pool, <code>gflow audio</code> SFX, Suno catalog &amp; 4-stem WAVs</p>
+        <div id="colab-sessions-cards" class="card-grid"></div>
+        <div class="subpanel">
+          <h3>Google Accounts — Colab GPU Allocation</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="colab-accounts-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Compute Units</th>
+                  <th>Burn Rate</th>
+                  <th>Active GPUs</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
-      <div id="flow-music-cards" class="card-grid"></div>
-    </section>
-
-    <!-- Google Accounts, YouTube, Drive, Colab & Gemini Section -->
-    <section class="panel" data-section="google">
-      <div class="panel-header">
-        <div>
-          <h2>Google Accounts, YouTube Quota Pool, Drive, Colab &amp; Gemini</h2>
-          <p class="panel-sub">OAuth channel tokens, Cloud API projects (10k units/day each), Drive storage &amp; Colab GPUs</p>
-        </div>
-      </div>
-
-      <div id="google-infra-cards" class="card-grid"></div>
 
       <div class="split-grid">
-        <div class="subpanel">
-          <h3>YouTube Data API v3 Cloud Projects (10,000 units/day)</h3>
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Google Cloud Console Projects</h2>
+              <p class="panel-sub">YouTube Data API v3 Quota Pool (10,000 units/day each)</p>
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table" id="projects-table">
               <thead>
                 <tr>
                   <th>Project ID</th>
+                  <th>Type</th>
                   <th>Daily Quota</th>
                   <th>Status</th>
-                  <th>Last Exhausted</th>
+                  <th>Console</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -125,27 +161,127 @@
           </div>
         </div>
 
-        <div class="subpanel">
-          <h3>YouTube Channel OAuth Tokens</h3>
-          <div class="table-wrap">
-            <table class="data-table" id="tokens-table">
-              <thead>
-                <tr>
-                  <th>Token</th>
-                  <th>Channel</th>
-                  <th>Subs / Videos</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Google Drive &amp; Gemini API</h2>
+              <p class="panel-sub">Live <code>rclone gdrive:</code> storage and Gemini API key health</p>
+            </div>
           </div>
+          <div id="google-infra-cards" class="card-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GOOGLE FLOW (GFLOW) -->
+    <section class="tab-panel hidden" data-tab-panel="gflow">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Google Flow (<code>gflow</code>) Profiles &amp; Credits</h2>
+            <p class="panel-sub">Active Flow accounts (<code>gurukuladesam</code>, <code>nagaraj957</code>, <code>sashanaga</code>, <code>shishyan</code>, <code>influenzian</code>)</p>
+          </div>
+          <span id="gflow-summary-pill" class="pill">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gflow-table">
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th>Google Account</th>
+                <th>Status</th>
+                <th>Credits</th>
+                <th>Notes / Remediation</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FLOW MUSIC & SUNO -->
+    <section class="tab-panel hidden" data-tab-panel="flow-music">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Flow Music, Suno Accounts &amp; Studio Audio</h2>
+            <p class="panel-sub">Suno <code>@gurukuladesam</code> &amp; <code>@shishyan</code>, Google Flow Music pool, <code>gflow audio</code> &amp; 4-stem WAVs</p>
+          </div>
+        </div>
+        <div id="flow-music-cards" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ELEVENLABS -->
+    <section class="tab-panel hidden" data-tab-panel="elevenlabs">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>ElevenLabs TTS &amp; Voiceover Quotas</h2>
+            <p class="panel-sub">Primary: <strong>GuruKulaDesam</strong> · Secondary: <strong>ShishyanTM</strong> · Live <code>/v1/user/subscription</code></p>
+          </div>
+          <button id="btn-refresh-el-browser" class="btn btn-sm btn-secondary">⟳ Live-Check Browser Keys</button>
+        </div>
+        <div id="elevenlabs-cards" class="card-grid"></div>
+        <div class="chart-wrap chart-wrap-sm"><canvas id="chart-elevenlabs-bars"></canvas></div>
+        <div id="pending-queue-wrap" class="subpanel"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: YOUTUBE CHANNELS & OAUTH -->
+    <section class="tab-panel hidden" data-tab-panel="youtube">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>YouTube Network Channels (Subscriptions, Views &amp; Videos)</h2>
+            <p class="panel-sub">Live channel analytics across all 7 channels</p>
+          </div>
+          <span id="yt-totals-pill" class="pill pill-ok">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="channels-table">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Handle</th>
+                <th>Google Account</th>
+                <th>Subscribers</th>
+                <th>Total Views</th>
+                <th>Videos</th>
+                <th>Studio</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>YouTube OAuth Token Health</h2>
+            <p class="panel-sub">Refresh token &amp; per-credential quota status</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="tokens-table">
+            <thead>
+              <tr>
+                <th>Token File</th>
+                <th>Channel</th>
+                <th>Expiry</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Modal for BYO ElevenLabs Key (stored only in browser localStorage) -->
+  <!-- Modal for BYO ElevenLabs Key -->
   <dialog id="el-modal" class="modal">
     <form method="dialog" class="modal-card" id="el-modal-form">
       <h3>Add ElevenLabs Key (Browser-Only)</h3>
@@ -155,7 +291,7 @@
       </p>
       <label>
         Label
-        <input type="text" id="el-key-label" placeholder="e.g. Primary ShishyanTM" required />
+        <input type="text" id="el-key-label" placeholder="e.g. Primary GuruKulaDesam" required />
       </label>
       <label>
         ElevenLabs API Key
@@ -169,7 +305,7 @@
   </dialog>
 
   <footer class="footer">
-    <p>Sanitized static snapshot · Zero secrets committed · Run <code>scripts/collect_usage.py</code> or <code>scripts/serve_local.py</code> for live local sync.</p>
+    <p>Sanitized static snapshot · Zero secrets committed · Run <code>scripts/collect_usage.py --probe-youtube</code> or <code>scripts/serve_local.py</code> for live sync.</p>
   </footer>
 
   <script src="app.js"></script>

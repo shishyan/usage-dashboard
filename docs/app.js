@@ -2,8 +2,9 @@ const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
 const LOCAL_BRIDGE_URL = "http://127.0.0.1:8787/api/status";
 
 let currentData = null;
-let currentFilter = "all";
+let currentTab = "overview";
 let currentQuery = "";
+const charts = {};
 
 const fmtNum = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 
@@ -21,8 +22,8 @@ const fmtBytes = (bytes) => {
 
 const pillClass = (status) => {
   const s = String(status || "").toLowerCase();
-  if (["ok", "available", "active", "idle", "configured"].includes(s)) return "pill-ok";
-  if (["partial", "quota_exceeded", "exhausted", "warn"].includes(s)) return "pill-warn";
+  if (["ok", "available", "active", "ready", "idle", "configured"].includes(s)) return "pill-ok";
+  if (["partial", "quota_exceeded", "exhausted", "warn", "cookie_not_configured", "not_linked", "not_linked_to_cli"].includes(s)) return "pill-warn";
   return "pill-bad";
 };
 
@@ -30,9 +31,7 @@ function showAlert(msg, timeoutMs = 6000) {
   const el = document.getElementById("alert-banner");
   el.textContent = msg;
   el.classList.remove("hidden");
-  if (timeoutMs > 0) {
-    setTimeout(() => el.classList.add("hidden"), timeoutMs);
-  }
+  if (timeoutMs > 0) setTimeout(() => el.classList.add("hidden"), timeoutMs);
 }
 
 function getBrowserElKeys() {
@@ -52,13 +51,7 @@ async function fetchElevenLabsSub(apiKey, label) {
     headers: { "xi-api-key": apiKey },
   });
   if (!res.ok) {
-    return {
-      label,
-      key_tail: `...${apiKey.slice(-4)}`,
-      status: "error",
-      error: `HTTP ${res.status}`,
-      browser_live: true,
-    };
+    return { label, key_tail: `...${apiKey.slice(-4)}`, status: "error", error: `HTTP ${res.status}`, browser_live: true };
   }
   const d = await res.json();
   const used = Number(d.character_count || 0);
@@ -91,36 +84,59 @@ function matchesQuery(text) {
   return String(text || "").toLowerCase().includes(currentQuery);
 }
 
+function upsertChart(id, config) {
+  if (typeof Chart === "undefined") return;
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, config);
+}
+
 function renderKPIs(data) {
-  const el = data.elevenlabs || {};
-  const gf = data.gflow || {};
   const g = data.google || {};
+  const colab = g.google_colab || {};
+  const gem = g.gemini_api || {};
   const projects = g.cloud_projects || [];
   const availProjects = projects.filter((p) => !p.is_exhausted).length;
-  const drive = g.google_drive || {};
-  const colab = g.google_colab || {};
+  const gf = data.gflow || {};
   const okProfiles = (gf.profiles || []).filter((p) => p.authenticated).length;
+  const fm = data.flow_music || {};
+  const el = data.elevenlabs || {};
+  const channels = g.youtube_channels || [];
+  const totalSubs = channels.reduce((s, c) => s + Number(c.subscribers || 0), 0);
+  const totalViews = channels.reduce((s, c) => s + Number(c.total_views || 0), 0);
 
+  // Ordered: 1. Google AI & Colab -> 2. Cloud Quota -> 3. gflow -> 4. Flow Music -> 5. ElevenLabs -> 6. YouTube
   const kpis = [
     {
-      label: "ElevenLabs Remaining",
-      value: fmtNum(el.total_remaining_chars),
-      meta: `${fmtNum(el.total_used_chars)} / ${fmtNum(el.total_limit_chars)} chars used`,
+      label: "1. Google AI & Colab GPU",
+      value: colab.compute_units_balance != null ? `${colab.compute_units_balance} CU` : "—",
+      meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr) · Gemini ${gem.status || "—"}`,
     },
     {
-      label: "Google Flow (gflow)",
+      label: "Cloud Console Quota",
+      value: `${availProjects} / ${projects.length} projects`,
+      meta: `${fmtNum(availProjects * 10000)} YT API units/day ready`,
+    },
+    {
+      label: "2. Google Flow (gflow)",
       value: `${fmtNum(gf.total_credits)} credits`,
       meta: `${okProfiles} / ${gf.count || 0} profiles authenticated`,
     },
     {
-      label: "YouTube API Pool",
-      value: `${availProjects} / ${projects.length} projects`,
-      meta: `${fmtNum(availProjects * 10000)} daily quota units ready`,
+      label: "3. Flow Music & Suno",
+      value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`,
+      meta: `4-stem WAVs: ${(fm.studio_music_stems || {}).all_present ? "Ready" : "Missing"}`,
     },
     {
-      label: "Drive & Colab GPU",
-      value: drive.status === "ok" ? `${fmtBytes(drive.free_bytes)} free` : "—",
-      meta: `Colab: ${colab.active_sessions || 0} active session(s)`,
+      label: "4. ElevenLabs (Primary: GKD)",
+      value: `${fmtNum(el.total_remaining_chars)} chars`,
+      meta: `${fmtNum(el.total_used_chars)} / ${fmtNum(el.total_limit_chars)} used`,
+    },
+    {
+      label: "5. YouTube Network",
+      value: `${fmtNum(totalSubs)} subs`,
+      meta: `${fmtNum(totalViews)} total views · ${channels.length} channels`,
     },
   ];
 
@@ -131,6 +147,318 @@ function renderKPIs(data) {
         <div class="kpi-label">${k.label}</div>
         <div class="kpi-value">${k.value}</div>
         <div class="kpi-meta">${k.meta}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderReadinessAlerts(data) {
+  const alerts = [];
+  const g = data.google || {};
+  const colab = g.google_colab || {};
+  const gf = data.gflow || {};
+  const el = data.elevenlabs || {};
+
+  if ((colab.compute_units_balance || 0) < 50) {
+    alerts.push({ title: "Colab Compute Units Low", status: "warn", detail: `Only ${colab.compute_units_balance} CU left.` });
+  } else {
+    alerts.push({
+      title: "Colab GPU Pool Healthy",
+      status: "ok",
+      detail: `${colab.compute_units_balance} CU (~${Math.floor((colab.compute_units_balance || 0) / (colab.usage_rate_per_hr || 6.2))}h at current rate).`,
+    });
+  }
+
+  const badFlow = (gf.profiles || []).filter((p) => !p.authenticated);
+  if (badFlow.length) {
+    alerts.push({
+      title: `${badFlow.length} gflow Profile(s) Need Attention`,
+      status: "warn",
+      detail: badFlow.map((p) => `${p.profile} (${p.error_type || p.status})`).join(", "),
+    });
+  }
+
+  const lowEl = (el.accounts || []).filter((a) => (a.remaining_chars || 0) < 5000);
+  if (lowEl.length) {
+    alerts.push({
+      title: "ElevenLabs Low-Balance Account",
+      status: "warn",
+      detail: lowEl.map((a) => `${a.label}: ${fmtNum(a.remaining_chars)} chars left (resets ${a.reset_ist})`).join("; "),
+    });
+  }
+
+  const badTokens = (g.youtube_tokens || []).filter((t) => t.status === "error" || t.status === "quota_exceeded");
+  if (badTokens.length) {
+    alerts.push({
+      title: `${badTokens.length} YouTube Token(s) Flagged`,
+      status: "warn",
+      detail: `${badTokens.filter((t) => t.status === "quota_exceeded").length} quota_exceeded, ${badTokens.filter((t) => t.status === "error").length} expired/revoked.`,
+    });
+  }
+
+  const warnCount = alerts.filter((a) => a.status !== "ok").length;
+  const pill = document.getElementById("readiness-pill");
+  pill.className = `pill ${warnCount ? "pill-warn" : "pill-ok"}`;
+  pill.textContent = warnCount ? `${warnCount} item(s) to watch` : "All systems go";
+
+  document.getElementById("readiness-alerts").innerHTML = alerts
+    .map(
+      (a) => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-title">${a.title}</span>
+          <span class="pill ${pillClass(a.status)}">${a.status}</span>
+        </div>
+        <div class="kpi-meta">${a.detail}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderCharts(data) {
+  const elAccounts = (data.elevenlabs || {}).accounts || [];
+  const gfProfiles = ((data.gflow || {}).profiles || []).filter((p) => p.authenticated);
+  const channels = (data.google || {}).youtube_channels || [];
+  const drive = (data.google || {}).google_drive || {};
+
+  Chart.defaults.color = "#94a3b8";
+  Chart.defaults.borderColor = "rgba(148, 163, 184, 0.14)";
+
+  const usedTB = Number(((drive.used_bytes || 0) / 1e12).toFixed(2));
+  const freeTB = Number(((drive.free_bytes || 0) / 1e12).toFixed(2));
+  upsertChart("chart-drive", {
+    type: "doughnut",
+    data: {
+      labels: [`Drive Used (${usedTB} TB)`, `Drive Free (${freeTB} TB)`],
+      datasets: [{ data: [usedTB, freeTB], backgroundColor: ["#f59e0b", "#22c55e"], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  });
+
+  upsertChart("chart-gflow", {
+    type: "bar",
+    data: {
+      labels: gfProfiles.map((p) => p.profile),
+      datasets: [
+        { label: "Flow Credits", data: gfProfiles.map((p) => p.credits || 0), backgroundColor: ["#38bdf8", "#22c55e", "#818cf8"] },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  });
+
+  upsertChart("chart-elevenlabs", {
+    type: "doughnut",
+    data: {
+      labels: elAccounts.flatMap((a) => [`${a.label} Remaining`, `${a.label} Used`]),
+      datasets: [
+        {
+          data: elAccounts.flatMap((a) => [a.remaining_chars || 0, a.used_chars || 0]),
+          backgroundColor: ["#22c55e", "#1e293b", "#38bdf8", "#ef4444"],
+          borderWidth: 0,
+        },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+  });
+
+  upsertChart("chart-elevenlabs-bars", {
+    type: "bar",
+    data: {
+      labels: elAccounts.map((a) => a.label),
+      datasets: [
+        { label: "Remaining Chars", data: elAccounts.map((a) => a.remaining_chars || 0), backgroundColor: "#22c55e" },
+        { label: "Used Chars", data: elAccounts.map((a) => a.used_chars || 0), backgroundColor: "#38bdf8" },
+      ],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true } },
+    },
+  });
+
+  upsertChart("chart-youtube", {
+    type: "bar",
+    data: {
+      labels: channels.map((c) => c.handle),
+      datasets: [
+        { label: "Total Views", data: channels.map((c) => c.total_views || 0), backgroundColor: "#818cf8" },
+        { label: "Subscribers", data: channels.map((c) => c.subscribers || 0), backgroundColor: "#38bdf8" },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { type: "logarithmic" } },
+      plugins: { legend: { position: "bottom" } },
+    },
+  });
+}
+
+function renderGoogleAI(data) {
+  const g = data.google || {};
+  const colab = g.google_colab || {};
+  const drive = g.google_drive || {};
+  const gem = g.gemini_api || {};
+
+  const pill = document.getElementById("colab-summary-pill");
+  pill.className = `pill ${pillClass(colab.status)}`;
+  pill.textContent = `${colab.compute_units_balance ?? "—"} CU · ${colab.active_assignments || 0} active GPUs`;
+
+  const sessions = colab.active_sessions || [];
+  document.getElementById("colab-sessions-cards").innerHTML = sessions.length
+    ? sessions
+        .map(
+          (s) => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-title">GPU ${s.hardware} (${s.shape})</span>
+            <span class="pill pill-ok">${s.variant}</span>
+          </div>
+          <div class="kv"><span>Session Alias</span><strong><code>${s.alias}</code></strong></div>
+          <div class="kv"><span>Endpoint</span><strong><code>${s.endpoint}</code></strong></div>
+        </div>`
+        )
+        .join("")
+    : `<div class="card"><div class="card-title">No active Colab GPU sessions</div></div>`;
+
+  const accts = (colab.accounts || []).filter((a) => matchesQuery(`${a.name} ${a.email} ${a.role}`));
+  document.querySelector("#colab-accounts-table tbody").innerHTML = accts
+    .map(
+      (a) => `
+      <tr>
+        <td><strong>${a.name}</strong></td>
+        <td>${a.email}</td>
+        <td>${a.role}</td>
+        <td><strong>${a.compute_units != null ? `${a.compute_units} CU` : "—"}</strong></td>
+        <td>${a.usage_rate_per_hr != null ? `${a.usage_rate_per_hr}/hr` : "—"}</td>
+        <td>${a.active_gpus || 0}</td>
+        <td><span class="pill ${pillClass(a.status)}">${a.status}</span></td>
+      </tr>`
+    )
+    .join("");
+
+  const projects = (g.cloud_projects || []).filter((p) => matchesQuery(`${p.project_id} ${p.status}`));
+  document.querySelector("#projects-table tbody").innerHTML = projects
+    .map(
+      (p) => `
+      <tr>
+        <td><code>${p.project_id}</code></td>
+        <td>${p.client_type || "installed"}</td>
+        <td>${fmtNum(p.daily_quota_units)} / day</td>
+        <td><span class="pill ${pillClass(p.status)}">${p.status}</span></td>
+        <td><a href="${p.console_url}" target="_blank" rel="noopener">Quotas ↗</a></td>
+      </tr>`
+    )
+    .join("");
+
+  const infra = [
+    {
+      title: "Google Drive (rclone gdrive:)",
+      status: drive.status,
+      rows: [
+        ["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`],
+        ["Free Space", `${fmtBytes(drive.free_bytes)}`],
+        ["Trashed", fmtBytes(drive.trashed_bytes)],
+      ],
+    },
+    {
+      title: "Gemini API Key",
+      status: gem.status,
+      rows: [
+        ["Key Tail", gem.key_tail || "—"],
+        ["HTTP Status", gem.http_status || "—"],
+      ],
+    },
+  ];
+
+  document.getElementById("google-infra-cards").innerHTML = infra
+    .map(
+      (c) => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-title">${c.title}</span>
+          <span class="pill ${pillClass(c.status)}">${c.status}</span>
+        </div>
+        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
+      </div>`
+    )
+    .join("");
+}
+
+function renderGflow(data) {
+  const gf = data.gflow || {};
+  const pill = document.getElementById("gflow-summary-pill");
+  pill.className = `pill ${pillClass(gf.status)}`;
+  pill.textContent = `${gf.total_credits || 0} total credits · ${gf.status || "unknown"}`;
+
+  const rows = (gf.profiles || []).filter((p) =>
+    matchesQuery(`${p.profile} ${p.email} ${p.status} ${p.error || ""}`)
+  );
+  document.querySelector("#gflow-table tbody").innerHTML = rows
+    .map(
+      (p) => `
+      <tr>
+        <td><strong>${p.profile}</strong> ${p.is_default ? '<span class="pill">default</span>' : ""}</td>
+        <td>${p.email || "—"}</td>
+        <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
+        <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
+        <td class="muted">${p.error || (p.sku ? `SKU: ${p.sku}` : "Ready")}</td>
+      </tr>`
+    )
+    .join("");
+}
+
+function renderFlowMusic(data) {
+  const fm = data.flow_music || {};
+  const sunoAccts = fm.suno_accounts || [];
+  const pool = fm.google_flow_audio_pool || {};
+  const sfx = fm.gflow_sound_fx || {};
+  const sunoCat = fm.suno_catalog || {};
+  const stems = fm.studio_music_stems || {};
+
+  const cards = [
+    ...sunoAccts.map((s) => ({
+      title: `Suno ${s.handle}`,
+      status: s.status,
+      rows: [
+        ["Google Account", s.email],
+        ["Credits Left", s.credits_left != null ? fmtNum(s.credits_left) : "—"],
+        ["Plan", s.plan || "—"],
+        ["Status Note", s.note || "—"],
+      ],
+    })),
+    {
+      title: "Google Flow Music & Audio",
+      status: pool.active_profiles > 0 ? "ok" : "warn",
+      rows: [
+        ["Shared Flow Credits", fmtNum(pool.shared_credits)],
+        ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`],
+        ["gflow audio SFX", `${fmtNum(sfx.elevenlabs_remaining_chars)} EL chars`],
+      ],
+    },
+    {
+      title: "Suno Catalog & 4-Stem WAVs",
+      status: stems.all_present ? "ok" : "warn",
+      rows: [
+        ["Suno Meta Cached", fmtNum(sunoCat.metadata_cached)],
+        ["Suno Lyrics Cached", fmtNum(sunoCat.lyrics_cached)],
+        ["4-Stem Studio WAVs", stems.all_present ? "All 4 ready" : "Missing stems"],
+      ],
+    },
+  ];
+
+  document.getElementById("flow-music-cards").innerHTML = cards
+    .filter((c) => matchesQuery(`${c.title} ${JSON.stringify(c.rows)}`))
+    .map(
+      (c) => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-title">${c.title}</span>
+          <span class="pill ${pillClass(c.status)}">${c.status}</span>
+        </div>
+        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
       </div>`
     )
     .join("");
@@ -173,7 +501,7 @@ function renderElevenLabs(data, browserOverrides = []) {
     return;
   }
   wrap.innerHTML = `
-    <h3>Pending Queue (${pq.pending_thala_varalaru_count || 0} Temple Episodes Staged)</h3>
+    <h3>Pending Episode Queue (${pq.pending_thala_varalaru_count || 0} Temple Episodes Staged)</h3>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>Priority</th><th>Channel</th><th>Episode</th><th>Est. Chars</th><th>Status</th></tr></thead>
@@ -195,136 +523,26 @@ function renderElevenLabs(data, browserOverrides = []) {
     </div>`;
 }
 
-function renderGflow(data) {
-  const gf = data.gflow || {};
-  const pill = document.getElementById("gflow-summary-pill");
-  pill.className = `pill ${pillClass(gf.status)}`;
-  pill.textContent = `${gf.total_credits || 0} total credits · ${gf.status || "unknown"}`;
-
-  const rows = (gf.profiles || []).filter((p) =>
-    matchesQuery(`${p.profile} ${p.email} ${p.status} ${p.error || ""}`)
-  );
-  document.querySelector("#gflow-table tbody").innerHTML = rows
-    .map(
-      (p) => `
-      <tr>
-        <td><strong>${p.profile}</strong> ${p.is_default ? '<span class="pill">default</span>' : ""}</td>
-        <td>${p.email || "—"}</td>
-        <td><span class="pill ${pillClass(p.authenticated ? "ok" : "bad")}">${p.authenticated ? "ok" : p.error_type || "error"}</span></td>
-        <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
-        <td class="muted">${p.error || (p.sku ? `SKU: ${p.sku}` : "Ready")}</td>
-      </tr>`
-    )
-    .join("");
-}
-
-function renderFlowMusic(data) {
-  const fm = data.flow_music || {};
-  const pool = fm.google_flow_audio_pool || {};
-  const sfx = fm.gflow_sound_fx || {};
-  const suno = fm.suno_catalog || {};
-  const stems = fm.studio_music_stems || {};
-
-  const cards = [
-    {
-      title: "Google Flow Music & Audio",
-      status: pool.active_profiles > 0 ? "ok" : "warn",
-      rows: [
-        ["Shared Flow Credits", fmtNum(pool.shared_credits)],
-        ["Active Profiles", `${pool.active_profiles || 0} / ${pool.total_profiles || 0}`],
-        ["Note", pool.note || "—"],
-      ],
-    },
-    {
-      title: "gflow audio (SFX & Narration)",
-      status: (sfx.elevenlabs_remaining_chars || 0) > 0 ? "ok" : "bad",
-      rows: [
-        ["CLI", sfx.cli || "gflow audio generate"],
-        ["Provider", sfx.provider || "ElevenLabs"],
-        ["ElevenLabs Chars Left", fmtNum(sfx.elevenlabs_remaining_chars)],
-      ],
-    },
-    {
-      title: "Suno & 4-Stem Studio WAVs",
-      status: stems.all_present ? "ok" : "warn",
-      rows: [
-        ["Suno Lyrics Cached", fmtNum(suno.lyrics_cached)],
-        ["Suno Meta Cached", fmtNum(suno.metadata_cached)],
-        ["4-Stem WAVs Ready", stems.all_present ? "All 4 present (Intro/Interlude/BG/Outro)" : "Missing stems"],
-      ],
-    },
-  ];
-
-  document.getElementById("flow-music-cards").innerHTML = cards
-    .map(
-      (c) => `
-      <div class="card">
-        <div class="card-top">
-          <span class="card-title">${c.title}</span>
-          <span class="pill ${pillClass(c.status)}">${c.status}</span>
-        </div>
-        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
-      </div>`
-    )
-    .join("");
-}
-
-function renderGoogle(data) {
+function renderYouTube(data) {
   const g = data.google || {};
-  const drive = g.google_drive || {};
-  const colab = g.google_colab || {};
-  const gem = g.gemini_api || {};
+  const channels = (g.youtube_channels || []).filter((c) =>
+    matchesQuery(`${c.handle} ${c.title} ${c.account}`)
+  );
+  const totalSubs = channels.reduce((s, c) => s + Number(c.subscribers || 0), 0);
+  const totalViews = channels.reduce((s, c) => s + Number(c.total_views || 0), 0);
+  document.getElementById("yt-totals-pill").textContent = `${fmtNum(totalSubs)} subs · ${fmtNum(totalViews)} total views`;
 
-  const infra = [
-    {
-      title: "Google Drive (rclone gdrive:)",
-      status: drive.status,
-      rows: [
-        ["Used / Total", `${fmtBytes(drive.used_bytes)} / ${fmtBytes(drive.total_bytes)}`],
-        ["Free Space", `${fmtBytes(drive.free_bytes)} (${100 - (drive.used_pct || 0)}% free)`],
-        ["Trashed", fmtBytes(drive.trashed_bytes)],
-      ],
-    },
-    {
-      title: "Google Colab GPU Sessions",
-      status: colab.status,
-      rows: [
-        ["Active Sessions", fmtNum(colab.active_sessions)],
-        ["State", colab.status || "idle"],
-      ],
-    },
-    {
-      title: "Gemini API Key",
-      status: gem.status,
-      rows: [
-        ["Key Tail", gem.key_tail || "—"],
-        ["HTTP Status", gem.http_status || "—"],
-      ],
-    },
-  ];
-
-  document.getElementById("google-infra-cards").innerHTML = infra
+  document.querySelector("#channels-table tbody").innerHTML = channels
     .map(
       (c) => `
-      <div class="card">
-        <div class="card-top">
-          <span class="card-title">${c.title}</span>
-          <span class="pill ${pillClass(c.status)}">${c.status}</span>
-        </div>
-        ${c.rows.map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join("")}
-      </div>`
-    )
-    .join("");
-
-  const projects = (g.cloud_projects || []).filter((p) => matchesQuery(`${p.project_id} ${p.status}`));
-  document.querySelector("#projects-table tbody").innerHTML = projects
-    .map(
-      (p) => `
       <tr>
-        <td><code>${p.project_id}</code></td>
-        <td>${fmtNum(p.daily_quota_units)} / day</td>
-        <td><span class="pill ${pillClass(p.status)}">${p.status}</span></td>
-        <td>${p.exhausted_at || "—"}</td>
+        <td><strong>${c.title}</strong></td>
+        <td><code>${c.handle}</code></td>
+        <td>${c.account}</td>
+        <td><strong>${fmtNum(c.subscribers)}</strong></td>
+        <td><strong>${fmtNum(c.total_views)}</strong></td>
+        <td>${fmtNum(c.video_count)}</td>
+        <td><a href="${c.studio_url}" target="_blank" rel="noopener">Open Studio ↗</a></td>
       </tr>`
     )
     .join("");
@@ -338,17 +556,16 @@ function renderGoogle(data) {
       <tr>
         <td><code>${t.name}</code></td>
         <td>${t.channel_title || "—"}</td>
-        <td>${t.subscribers != null ? `${fmtNum(t.subscribers)} subs · ${fmtNum(t.video_count)} vids` : "—"}</td>
+        <td>${t.expiry ? t.expiry.slice(0, 10) : "—"}</td>
         <td><span class="pill ${pillClass(t.status)}">${t.status}</span></td>
       </tr>`
     )
     .join("");
 }
 
-function applySectionFilter() {
-  document.querySelectorAll("section.panel[data-section]").forEach((sec) => {
-    const show = currentFilter === "all" || sec.dataset.section === currentFilter;
-    sec.classList.toggle("hidden", !show);
+function applyTabVisibility() {
+  document.querySelectorAll(".tab-panel[data-tab-panel]").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.dataset.tabPanel !== currentTab);
   });
 }
 
@@ -365,30 +582,32 @@ async function renderAll(data) {
     }
   }
   renderKPIs(data);
-  renderElevenLabs(data, overrides);
+  renderReadinessAlerts(data);
+  renderCharts(data);
+  renderGoogleAI(data);
   renderGflow(data);
   renderFlowMusic(data);
-  renderGoogle(data);
-  applySectionFilter();
+  renderElevenLabs(data, overrides);
+  renderYouTube(data);
+  applyTabVisibility();
 }
 
 async function loadInitial() {
   try {
     const res = await fetch("data/status.json", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    await renderAll(data);
+    await renderAll(await res.json());
   } catch (err) {
     showAlert(`Failed to load data/status.json: ${err.message}`, 0);
   }
 }
 
-document.querySelectorAll(".tab").forEach((btn) => {
+document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab[data-tab]").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    currentFilter = btn.dataset.filter;
-    applySectionFilter();
+    currentTab = btn.dataset.tab;
+    applyTabVisibility();
   });
 });
 
@@ -402,10 +621,9 @@ document.getElementById("btn-local-bridge").addEventListener("click", async () =
   try {
     const res = await fetch(`${LOCAL_BRIDGE_URL}?probe_youtube=1`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    await renderAll(data);
+    await renderAll(await res.json());
     showAlert("Refreshed live status from local workstation bridge!");
-  } catch (err) {
+  } catch {
     showAlert("Local bridge not running. Start it with: python3 scripts/serve_local.py");
   }
 });

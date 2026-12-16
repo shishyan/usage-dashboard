@@ -1,27 +1,12 @@
 {
-  "schema_version": 1,
-  "generated_at_ist": "2026-12-16 11:16:29 IST",
-  "generated_at_utc": "2026-12-16T05:46:29Z",
+  "schema_version": 2,
+  "generated_at_ist": "2026-12-16 11:39:45 IST",
+  "generated_at_utc": "2026-12-16T06:09:45Z",
   "elevenlabs": {
     "accounts": [
       {
-        "label": "Primary (ShishyanTM)",
-        "env_var": "ELEVENLABS_API_KEY",
-        "key_tail": "...493e",
-        "status": "ok",
-        "tier": "creator",
-        "subscription_status": "active",
-        "used_chars": 121221,
-        "limit_chars": 121226,
-        "remaining_chars": 5,
-        "used_pct": 100.0,
-        "reset_unix": 1797786039,
-        "reset_ist": "2026-12-20 22:30 IST",
-        "voice_limit": 30,
-        "currency": "usd"
-      },
-      {
-        "label": "Fallback (GuruKulaDesam)",
+        "label": "Primary (GuruKulaDesam)",
+        "is_primary": true,
         "env_var": "ELEVENLABS_FALLBACK_API_KEY",
         "key_tail": "...cc39",
         "status": "ok",
@@ -35,6 +20,23 @@
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
         "currency": "inr"
+      },
+      {
+        "label": "Secondary (ShishyanTM)",
+        "is_primary": false,
+        "env_var": "ELEVENLABS_API_KEY",
+        "key_tail": "...493e",
+        "status": "ok",
+        "tier": "creator",
+        "subscription_status": "active",
+        "used_chars": 121221,
+        "limit_chars": 121226,
+        "remaining_chars": 5,
+        "used_pct": 100.0,
+        "reset_unix": 1797786039,
+        "reset_ist": "2026-12-20 22:30 IST",
+        "voice_limit": 30,
+        "currency": "usd"
       }
     ],
     "total_used_chars": 345122,
@@ -113,20 +115,6 @@
         "error_type": null
       },
       {
-        "profile": "nagaraj97",
-        "email": "nagaraj957@gmail.com",
-        "is_default": false,
-        "authenticated": false,
-        "credits": null,
-        "subscription_credits": null,
-        "user_paygate_tier": null,
-        "service_tier": null,
-        "sku": null,
-        "status": "error",
-        "error": "Google Flow web app error",
-        "error_type": "FlowAppError"
-      },
-      {
         "profile": "sashanaga",
         "email": "sashanaga@gmail.com",
         "is_default": true,
@@ -153,6 +141,20 @@
         "status": "error",
         "error": "Google Flow web app error",
         "error_type": "FlowAppError"
+      },
+      {
+        "profile": "influenzian",
+        "email": "influenzian@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "not_linked",
+        "error": "Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile influenzian",
+        "error_type": "NotConfigured"
       }
     ]
   },
@@ -162,13 +164,31 @@
       "shared_credits": 56,
       "active_profiles": 3,
       "total_profiles": 5,
-      "note": "Google Flow Music & Sound share the Flow account credit pool above."
+      "note": "Google Flow Music & Sound share the Flow account credit pool."
     },
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
       "elevenlabs_remaining_chars": 376130
     },
+    "suno_accounts": [
+      {
+        "handle": "@gurukuladesam",
+        "email": "gurukuladesam@gmail.com",
+        "status": "cookie_not_configured",
+        "credits_left": null,
+        "plan": null,
+        "note": "Set SUNO_COOKIE_* in .env or check via Suno Studio."
+      },
+      {
+        "handle": "@shishyan",
+        "email": "shishyan@gmail.com",
+        "status": "cookie_not_configured",
+        "credits_left": null,
+        "plan": null,
+        "note": "Set SUNO_COOKIE_* in .env or check via Suno Studio."
+      }
+    ],
     "suno_catalog": {
       "lyrics_cached": 0,
       "metadata_cached": 903
@@ -187,31 +207,115 @@
     "cloud_projects": [
       {
         "project_id": "472322435541",
+        "client_type": "installed",
+        "client_id_prefix": "472322435541-0d035eis8…",
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-05 04:10:33",
-        "status": "available"
+        "status": "available",
+        "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=472322435541"
       },
       {
         "project_id": "623794382117",
+        "client_type": "installed",
+        "client_id_prefix": "623794382117-omhrgciqc…",
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
-        "status": "available"
+        "status": "available",
+        "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=623794382117"
       },
       {
         "project_id": "839236964216",
+        "client_type": "installed",
+        "client_id_prefix": "839236964216-e8s01dsnp…",
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": "2026-11-08 04:06:55",
-        "status": "available"
+        "status": "available",
+        "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=839236964216"
       },
       {
         "project_id": "942198183044",
+        "client_type": "installed",
+        "client_id_prefix": "942198183044-l29101d2i…",
         "daily_quota_units": 10000,
         "is_exhausted": false,
         "exhausted_at": null,
-        "status": "available"
+        "status": "available",
+        "console_url": "https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=942198183044"
+      }
+    ],
+    "youtube_channels": [
+      {
+        "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
+        "handle": "@guru-kula-desam",
+        "title": "குரு குல தேசம் (Guru Kula Desam)",
+        "account": "gurukuladesam@gmail.com",
+        "subscribers": 322,
+        "total_views": 103227,
+        "video_count": 422,
+        "studio_url": "https://studio.youtube.com/channel/UCPqB1A_WzpLJec6q69BOO3Q"
+      },
+      {
+        "channel_id": "UCz4dzcjahGaIb5dZCv32AmA",
+        "handle": "@GuruKulaDesam",
+        "title": "@GuruKulaDesam",
+        "account": "gurukuladesam@gmail.com",
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
+        "studio_url": "https://studio.youtube.com/channel/UCz4dzcjahGaIb5dZCv32AmA"
+      },
+      {
+        "channel_id": "UCGUmNzaV_OUFbsNdHJQtaNQ",
+        "handle": "@GuruKulaDesam2",
+        "title": "@GuruKulaDesam2",
+        "account": "gurukuladesam@gmail.com",
+        "subscribers": null,
+        "total_views": null,
+        "video_count": null,
+        "studio_url": "https://studio.youtube.com/channel/UCGUmNzaV_OUFbsNdHJQtaNQ"
+      },
+      {
+        "channel_id": "UCDdEZ6CPCr6tIzWdDY9mzxg",
+        "handle": "@tamildailylife",
+        "title": "தமிழர் பண்பாடு (வாழ்வியல் நெறி) #TamilVirtues",
+        "account": "tamildailylife / gurukuladesam",
+        "subscribers": 5,
+        "total_views": 1534,
+        "video_count": 34,
+        "studio_url": "https://studio.youtube.com/channel/UCDdEZ6CPCr6tIzWdDY9mzxg"
+      },
+      {
+        "channel_id": "UCmixCKV4uTv3wIp634IRLXg",
+        "handle": "@karmicgenie",
+        "title": "Karmic Genie ",
+        "account": "karmicgenieshow@gmail.com",
+        "subscribers": 9,
+        "total_views": 4026,
+        "video_count": 167,
+        "studio_url": "https://studio.youtube.com/channel/UCmixCKV4uTv3wIp634IRLXg"
+      },
+      {
+        "channel_id": "UCcJFqC7z0f-ARNcJadKiKpQ",
+        "handle": "@influenzian",
+        "title": "Influenzian",
+        "account": "influenzian@gmail.com",
+        "subscribers": 2,
+        "total_views": 3013,
+        "video_count": 130,
+        "studio_url": "https://studio.youtube.com/channel/UCcJFqC7z0f-ARNcJadKiKpQ"
+      },
+      {
+        "channel_id": "UCYBmbzfDMh2xmV5Z-Ms59AQ",
+        "handle": "@lotusnaga",
+        "title": "Thamarai Nagarajan",
+        "account": "lotusnaga@gmail.com",
+        "subscribers": 96,
+        "total_views": 29989,
+        "video_count": 103,
+        "studio_url": "https://studio.youtube.com/channel/UCYBmbzfDMh2xmV5Z-Ms59AQ"
       }
     ],
     "youtube_tokens": [
@@ -248,7 +352,8 @@
         "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
         "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
         "subscribers": 322,
-        "video_count": 420
+        "total_views": 103227,
+        "video_count": 422
       },
       {
         "name": "token_gkd_942198183044",
@@ -299,7 +404,8 @@
         "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
         "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
         "subscribers": 322,
-        "video_count": 420
+        "total_views": 103227,
+        "video_count": 422
       },
       {
         "name": "token_influenzian",
@@ -334,6 +440,7 @@
         "channel_id": "UCYBmbzfDMh2xmV5Z-Ms59AQ",
         "channel_title": "Thamarai Nagarajan",
         "subscribers": 96,
+        "total_views": 29989,
         "video_count": 103
       },
       {
@@ -348,15 +455,105 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1349322354127,
-      "free_bytes": 20466292374012,
+      "used_bytes": 1349355460268,
+      "free_bytes": 20466259267871,
       "trashed_bytes": 9781975435,
       "used_pct": 6.14
     },
     "google_colab": {
-      "active_sessions": 0,
-      "sessions": [],
-      "status": "idle"
+      "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
+      "compute_units_balance": 686.63,
+      "usage_rate_per_hr": 4.05,
+      "active_assignments": 2,
+      "active_sessions": [
+        {
+          "alias": "?",
+          "endpoint": "gpu-l4-s-ut-ase1b1-33swhlcqaqg0m",
+          "hardware": "L4",
+          "shape": "Standard",
+          "variant": "GPU"
+        },
+        {
+          "alias": "ef5f08",
+          "endpoint": "gpu-t4-s-use1c0-w9yewj1ahfuw",
+          "hardware": "T4",
+          "shape": "Standard",
+          "variant": "GPU"
+        }
+      ],
+      "accounts": [
+        {
+          "name": "gurukuladesam",
+          "email": "gurukuladesam@gmail.com",
+          "role": "Flagship / Guru Kula Desam",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        },
+        {
+          "name": "shishyan",
+          "email": "shishyan@gmail.com",
+          "role": "Primary Personal / GitHub / Drive",
+          "colab_configured": true,
+          "compute_units": 686.63,
+          "usage_rate_per_hr": 4.05,
+          "active_gpus": 2,
+          "status": "active"
+        },
+        {
+          "name": "sashanaga",
+          "email": "sashanaga@gmail.com",
+          "role": "Flow Default / Production",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        },
+        {
+          "name": "nagaraj957",
+          "email": "nagaraj957@gmail.com",
+          "role": "Google Flow / Secondary",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        },
+        {
+          "name": "influenzian",
+          "email": "influenzian@gmail.com",
+          "role": "Influenzian Channel & Studio",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        },
+        {
+          "name": "karmicgenie",
+          "email": "karmicgenieshow@gmail.com",
+          "role": "Karmic Genie Show",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        },
+        {
+          "name": "lotusnaga",
+          "email": "lotusnaga@gmail.com",
+          "role": "Lotus Naga / Thamarai",
+          "colab_configured": false,
+          "compute_units": null,
+          "usage_rate_per_hr": null,
+          "active_gpus": 0,
+          "status": "not_linked_to_cli"
+        }
+      ],
+      "status": "active"
     },
     "gemini_api": {
       "status": "ok",

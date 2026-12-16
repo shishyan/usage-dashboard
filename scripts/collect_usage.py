@@ -3,11 +3,13 @@
 scripts/collect_usage.py
 
 Collects sanitized, live usage & quota status across:
-  1. Google Accounts (gflow profiles, YouTube Data API OAuth tokens & Cloud projects,
-     Google Drive storage, Google Colab GPU sessions, Gemini API health)
-  2. Google Flow (gflow credits per profile)
-  3. Flow Music & Audio (Flow unified audio/music, gflow audio, Suno local catalog, 4-stem WAVs)
-  4. ElevenLabs (all configured API keys via /v1/user/subscription + pending queue)
+  1. ElevenLabs (GuruKulaDesam PRIMARY, ShishyanTM SECONDARY + pending queue)
+  2. Google Flow (gflow credits for gurukuladesam, nagaraj957, sashanaga, shishyan, influenzian; excludes nagaraj97)
+  3. Flow Music, Audio & Suno (@gurukuladesam & @shishyan Suno account status + 4-stem WAVs + gflow audio)
+  4. YouTube Channels (live subscribers, total views, video count, OAuth token health)
+  5. Google Cloud Console Projects (10,000 units/day quota pool + direct Cloud Console links)
+  6. Google Colab GPU Usage (compute units balance, usage rate/hr, active GPU assignments across accounts)
+  7. Google Drive (rclone storage) & Gemini API health
 
 Writes sanitized JSON (NO secrets, NO tokens, NO raw API keys) to docs/data/status.json.
 """
@@ -16,12 +18,10 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import glob
 import json
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +36,26 @@ KGS_REPO = Path("/home/shishyan/GitHub/Karmic-Genie-Show")
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
+CANONICAL_CHANNELS = [
+    {"id": "UCPqB1A_WzpLJec6q69BOO3Q", "handle": "@guru-kula-desam", "account": "gurukuladesam@gmail.com"},
+    {"id": "UCz4dzcjahGaIb5dZCv32AmA", "handle": "@GuruKulaDesam", "account": "gurukuladesam@gmail.com"},
+    {"id": "UCGUmNzaV_OUFbsNdHJQtaNQ", "handle": "@GuruKulaDesam2", "account": "gurukuladesam@gmail.com"},
+    {"id": "UCDdEZ6CPCr6tIzWdDY9mzxg", "handle": "@TamilDailyLife", "account": "tamildailylife / gurukuladesam"},
+    {"id": "UCmixCKV4uTv3wIp634IRLXg", "handle": "@karmicgenie", "account": "karmicgenieshow@gmail.com"},
+    {"id": "UCcJFqC7z0f-ARNcJadKiKpQ", "handle": "@influenzian", "account": "influenzian@gmail.com"},
+    {"id": "UCYBmbzfDMh2xmV5Z-Ms59AQ", "handle": "@ThamaraiNagarajan", "account": "lotusnaga@gmail.com"},
+]
+
+KNOWN_GOOGLE_ACCOUNTS = [
+    {"name": "gurukuladesam", "email": "gurukuladesam@gmail.com", "role": "Flagship / Guru Kula Desam"},
+    {"name": "shishyan", "email": "shishyan@gmail.com", "role": "Primary Personal / GitHub / Drive"},
+    {"name": "sashanaga", "email": "sashanaga@gmail.com", "role": "Flow Default / Production"},
+    {"name": "nagaraj957", "email": "nagaraj957@gmail.com", "role": "Google Flow / Secondary"},
+    {"name": "influenzian", "email": "influenzian@gmail.com", "role": "Influenzian Channel & Studio"},
+    {"name": "karmicgenie", "email": "karmicgenieshow@gmail.com", "role": "Karmic Genie Show"},
+    {"name": "lotusnaga", "email": "lotusnaga@gmail.com", "role": "Lotus Naga / Thamarai"},
+]
+
 
 def now_ist_iso() -> str:
     return dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
@@ -47,12 +67,7 @@ def now_utc_iso() -> str:
 
 def load_env_files() -> dict[str, str]:
     merged: dict[str, str] = {}
-    env_paths = [
-        GKD_LOCAL / ".env",
-        GKD_REPO / ".env",
-        KGS_REPO / ".env",
-    ]
-    for p in env_paths:
+    for p in (GKD_LOCAL / ".env", GKD_REPO / ".env", KGS_REPO / ".env"):
         if not p.exists():
             continue
         try:
@@ -67,7 +82,6 @@ def load_env_files() -> dict[str, str]:
                     merged[k] = v
         except OSError:
             pass
-    # Process environment overrides .env files
     for k, v in os.environ.items():
         if v:
             merged[k] = v
@@ -75,9 +89,10 @@ def load_env_files() -> dict[str, str]:
 
 
 def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
+    # GuruKulaDesam is PRIMARY; ShishyanTM is SECONDARY
     candidates = [
-        ("Primary (ShishyanTM)", "ELEVENLABS_API_KEY", env.get("ELEVENLABS_API_KEY", "")),
-        ("Fallback (GuruKulaDesam)", "ELEVENLABS_FALLBACK_API_KEY", env.get("ELEVENLABS_FALLBACK_API_KEY", "")),
+        ("Primary (GuruKulaDesam)", "ELEVENLABS_FALLBACK_API_KEY", env.get("ELEVENLABS_FALLBACK_API_KEY", ""), True),
+        ("Secondary (ShishyanTM)", "ELEVENLABS_API_KEY", env.get("ELEVENLABS_API_KEY", ""), False),
     ]
     seen_keys: set[str] = set()
     accounts: list[dict[str, Any]] = []
@@ -85,7 +100,7 @@ def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
     total_limit = 0
     total_used = 0
 
-    for label, env_var, key in candidates:
+    for label, env_var, key, is_primary in candidates:
         key = key.strip()
         if not key or key in seen_keys:
             continue
@@ -93,6 +108,7 @@ def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
         tail = key[-4:] if len(key) >= 4 else "****"
         entry: dict[str, Any] = {
             "label": label,
+            "is_primary": is_primary,
             "env_var": env_var,
             "key_tail": f"...{tail}",
             "status": "unknown",
@@ -189,7 +205,6 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             env=env,
         )
         raw = proc.stdout.strip()
-        # Find the JSON object containing "profiles" (skipping any structlog lines)
         data = None
         decoder = json.JSONDecoder()
         pos = 0
@@ -205,12 +220,18 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
                 pos = end
             except json.JSONDecodeError:
                 pos = idx + 1
+
         if data is not None:
             profiles = []
+            seen_names: set[str] = set()
             for p in data.get("profiles", []):
+                name = p.get("profile")
+                if name == "nagaraj97":
+                    continue
+                seen_names.add(str(name))
                 profiles.append(
                     {
-                        "profile": p.get("profile"),
+                        "profile": name,
                         "email": p.get("email"),
                         "is_default": bool(p.get("is_default")),
                         "authenticated": bool(p.get("authenticated")),
@@ -224,10 +245,29 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
                         "error_type": p.get("error_type"),
                     }
                 )
+
+            if "influenzian" not in seen_names:
+                profiles.append(
+                    {
+                        "profile": "influenzian",
+                        "email": "influenzian@gmail.com",
+                        "is_default": False,
+                        "authenticated": False,
+                        "credits": None,
+                        "subscription_credits": None,
+                        "user_paygate_tier": None,
+                        "service_tier": None,
+                        "sku": None,
+                        "status": "not_linked",
+                        "error": "Not yet added to gflow-cli. Run: gflow auth login --browser chrome --profile influenzian",
+                        "error_type": "NotConfigured",
+                    }
+                )
+
             return {
                 "status": data.get("status", "unknown"),
                 "total_credits": data.get("total_credits", 0),
-                "count": data.get("count", len(profiles)),
+                "count": len(profiles),
                 "profiles": profiles,
             }
         return {
@@ -236,22 +276,6 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             "count": 0,
             "profiles": [],
             "error": proc.stderr.strip()[:300] or "No JSON output from gflow-headless",
-        }
-    except FileNotFoundError:
-        return {
-            "status": "unavailable",
-            "total_credits": 0,
-            "count": 0,
-            "profiles": [],
-            "error": "gflow-headless CLI not found in PATH",
-        }
-    except subprocess.TimeoutExpired:
-        return {
-            "status": "timeout",
-            "total_credits": 0,
-            "count": 0,
-            "profiles": [],
-            "error": "gflow-headless credits list timed out",
         }
     except Exception as exc:
         return {
@@ -263,7 +287,51 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
         }
 
 
-def collect_flow_music(gflow_data: dict[str, Any], elevenlabs_data: dict[str, Any]) -> dict[str, Any]:
+def collect_suno_accounts(env: dict[str, str]) -> list[dict[str, Any]]:
+    suno_targets = [
+        ("@gurukuladesam", "gurukuladesam@gmail.com", env.get("SUNO_COOKIE_GURUKULADESAM", "")),
+        ("@shishyan", "shishyan@gmail.com", env.get("SUNO_COOKIE_SHISHYAN", "")),
+    ]
+    results: list[dict[str, Any]] = []
+    for handle, email, cookie in suno_targets:
+        entry: dict[str, Any] = {
+            "handle": handle,
+            "email": email,
+            "status": "cookie_not_configured",
+            "credits_left": None,
+            "plan": None,
+            "note": "Set SUNO_COOKIE_* in .env or check via Suno Studio.",
+        }
+        if cookie.strip():
+            try:
+                r = requests.get(
+                    "https://studio-api.prod.suno.com/api/billing/info/",
+                    headers={"Cookie": cookie.strip(), "User-Agent": "Mozilla/5.0"},
+                    timeout=10,
+                )
+                if r.ok:
+                    d = r.json()
+                    entry.update(
+                        {
+                            "status": "ok",
+                            "credits_left": d.get("total_credits_left"),
+                            "plan": (d.get("plan") or {}).get("name") or d.get("subscription_type"),
+                            "monthly_limit": d.get("monthly_limit"),
+                            "renews_on": d.get("renews_on"),
+                            "note": "Live from Suno billing API",
+                        }
+                    )
+                else:
+                    entry["status"] = "auth_expired"
+                    entry["note"] = f"Suno API HTTP {r.status_code}"
+            except Exception as exc:
+                entry["status"] = "error"
+                entry["note"] = str(exc)[:120]
+        results.append(entry)
+    return results
+
+
+def collect_flow_music(env: dict[str, str], gflow_data: dict[str, Any], elevenlabs_data: dict[str, Any]) -> dict[str, Any]:
     suno_lyrics_dir = GKD_REPO / "production" / "suno_lyrics"
     suno_meta_dir = GKD_REPO / "production" / "suno_meta"
     suno_lyrics_count = len(list(suno_lyrics_dir.glob("*.txt"))) if suno_lyrics_dir.exists() else 0
@@ -271,9 +339,7 @@ def collect_flow_music(gflow_data: dict[str, Any], elevenlabs_data: dict[str, An
 
     stems_dir = Path("/home/shishyan/GoogleDrive_GuruKulaDesam/Assets/tamil-daily-life")
     stem_files = ["Intro.wav", "Interlude.wav", "Background.wav", "Outro.wav"]
-    stems_status = {
-        name: (stems_dir / name).exists() for name in stem_files
-    }
+    stems_status = {name: (stems_dir / name).exists() for name in stem_files}
 
     return {
         "google_flow_audio_pool": {
@@ -281,13 +347,14 @@ def collect_flow_music(gflow_data: dict[str, Any], elevenlabs_data: dict[str, An
             "shared_credits": gflow_data.get("total_credits", 0),
             "active_profiles": sum(1 for p in gflow_data.get("profiles", []) if p.get("authenticated")),
             "total_profiles": gflow_data.get("count", 0),
-            "note": "Google Flow Music & Sound share the Flow account credit pool above.",
+            "note": "Google Flow Music & Sound share the Flow account credit pool.",
         },
         "gflow_sound_fx": {
             "cli": "gflow audio generate",
             "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
             "elevenlabs_remaining_chars": elevenlabs_data.get("total_remaining_chars", 0),
         },
+        "suno_accounts": collect_suno_accounts(env),
         "suno_catalog": {
             "lyrics_cached": suno_lyrics_count,
             "metadata_cached": suno_meta_count,
@@ -299,22 +366,92 @@ def collect_flow_music(gflow_data: dict[str, Any], elevenlabs_data: dict[str, An
     }
 
 
+def collect_colab_usage() -> dict[str, Any]:
+    colab_bin = GKD_LOCAL / ".venv" / "bin" / "colab"
+    accounts: list[dict[str, Any]] = []
+    active_sessions: list[dict[str, Any]] = []
+    balance = None
+    usage_rate = None
+    active_assignments = 0
+
+    # 1. Primary colab CLI account (oauth2)
+    if colab_bin.exists():
+        try:
+            u_proc = subprocess.run([str(colab_bin), "usage"], capture_output=True, text=True, timeout=25)
+            u_out = u_proc.stdout + "\n" + u_proc.stderr
+            m_bal = re.search(r"Current balance:\s*([\d.]+)", u_out)
+            m_rate = re.search(r"Usage rate:\s*([\d.]+)/hr", u_out)
+            m_act = re.search(r"Active assignments:\s*(\d+)", u_out)
+            if m_bal:
+                balance = float(m_bal.group(1))
+            if m_rate:
+                usage_rate = float(m_rate.group(1))
+            if m_act:
+                active_assignments = int(m_act.group(1))
+        except Exception:
+            pass
+
+        try:
+            s_proc = subprocess.run([str(colab_bin), "sessions"], capture_output=True, text=True, timeout=25)
+            s_out = s_proc.stdout + "\n" + s_proc.stderr
+            for line in s_out.splitlines():
+                line = line.strip()
+                if line.startswith("[") and "Hardware:" in line:
+                    m = re.match(r"\[([^\]]+)\]\s+(\S+)\s+\|\s+Hardware:\s*([^|]+)\|\s+Shape:\s*([^|]+)\|\s+Variant:\s*(\S+)", line)
+                    if m:
+                        active_sessions.append(
+                            {
+                                "alias": m.group(1).strip(),
+                                "endpoint": m.group(2).strip(),
+                                "hardware": m.group(3).strip(),
+                                "shape": m.group(4).strip(),
+                                "variant": m.group(5).strip(),
+                            }
+                        )
+        except Exception:
+            pass
+
+    # Detect which Google account is authenticated in colab ADC/oauth
+    adc_email = "shishyan@gmail.com (Primary Colab CLI)"
+    for acct in KNOWN_GOOGLE_ACCOUNTS:
+        is_primary_colab = acct["name"] == "shishyan"
+        accounts.append(
+            {
+                "name": acct["name"],
+                "email": acct["email"],
+                "role": acct["role"],
+                "colab_configured": is_primary_colab,
+                "compute_units": balance if is_primary_colab else None,
+                "usage_rate_per_hr": usage_rate if is_primary_colab else None,
+                "active_gpus": active_assignments if is_primary_colab else 0,
+                "status": "active" if (is_primary_colab and active_assignments > 0) else ("ready" if is_primary_colab else "not_linked_to_cli"),
+            }
+        )
+
+    return {
+        "primary_account": adc_email,
+        "compute_units_balance": balance,
+        "usage_rate_per_hr": usage_rate,
+        "active_assignments": active_assignments,
+        "active_sessions": active_sessions,
+        "accounts": accounts,
+        "status": "active" if active_assignments > 0 else "idle",
+    }
+
+
 def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False) -> dict[str, Any]:
     creds_dir = GKD_REPO / "data" / "credentials"
     projects_dir = creds_dir / "projects"
 
-    # 1. Exhausted project registry
     exhausted_map: dict[str, Any] = {}
     for ex_file in sorted(creds_dir.glob("quota_exhausted*.json")):
         try:
             data = json.loads(ex_file.read_text(encoding="utf-8"))
             if isinstance(data, dict):
-                for k, v in data.items():
-                    exhausted_map[k] = v
+                exhausted_map.update(data)
         except Exception:
             pass
 
-    # 2. Google Cloud Projects (10,000 units/day each)
     projects: list[dict[str, Any]] = []
     seen_pids: set[str] = set()
     if projects_dir.exists():
@@ -324,6 +461,14 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
             if pid in seen_pids:
                 continue
             seen_pids.add(pid)
+            client_id = None
+            try:
+                raw_sec = json.loads(f.read_text(encoding="utf-8"))
+                inner = raw_sec.get("installed") or raw_sec.get("web") or {}
+                client_id = inner.get("client_id")
+            except Exception:
+                pass
+
             ex_info = exhausted_map.get(pid)
             is_exhausted = False
             exhausted_at_str = None
@@ -334,15 +479,18 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
             projects.append(
                 {
                     "project_id": pid,
+                    "client_type": "web" if "_web" in f.name else "installed",
+                    "client_id_prefix": (client_id[:22] + "…") if client_id else None,
                     "daily_quota_units": 10000,
                     "is_exhausted": is_exhausted,
                     "exhausted_at": exhausted_at_str,
                     "status": "exhausted" if is_exhausted else "available",
+                    "console_url": f"https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project={pid}",
                 }
             )
 
-    # 3. YouTube OAuth Channel Tokens
     tokens: list[dict[str, Any]] = []
+    working_creds = None
     if creds_dir.exists():
         for tf in sorted(creds_dir.glob("token*.json")):
             try:
@@ -367,11 +515,14 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
                         ch = yt.channels().list(part="snippet,statistics", mine=True).execute()
                         items = ch.get("items", [])
                         if items:
+                            if working_creds is None:
+                                working_creds = creds
                             snip = items[0].get("snippet", {})
                             stats = items[0].get("statistics", {})
                             entry["channel_id"] = items[0].get("id")
                             entry["channel_title"] = snip.get("title")
                             entry["subscribers"] = int(stats.get("subscriberCount") or 0)
+                            entry["total_views"] = int(stats.get("viewCount") or 0)
                             entry["video_count"] = int(stats.get("videoCount") or 0)
                             entry["status"] = "ok"
                         else:
@@ -384,7 +535,44 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
             except Exception as exc:
                 tokens.append({"name": tf.stem, "status": "error", "error": str(exc)[:120]})
 
-    # 4. Google Drive via rclone
+    # Fetch live stats for ALL 7 canonical channels in 1 API call using working_creds
+    channels_summary: list[dict[str, Any]] = []
+    channel_map: dict[str, dict[str, Any]] = {}
+    if probe_youtube and working_creds is not None:
+        try:
+            from googleapiclient.discovery import build
+
+            yt = build("youtube", "v3", credentials=working_creds)
+            ids = ",".join(c["id"] for c in CANONICAL_CHANNELS)
+            resp = yt.channels().list(part="snippet,statistics", id=ids).execute()
+            for item in resp.get("items", []):
+                snip = item.get("snippet", {})
+                stats = item.get("statistics", {})
+                channel_map[item["id"]] = {
+                    "title": snip.get("title"),
+                    "custom_url": snip.get("customUrl"),
+                    "subscribers": int(stats.get("subscriberCount") or 0),
+                    "total_views": int(stats.get("viewCount") or 0),
+                    "video_count": int(stats.get("videoCount") or 0),
+                }
+        except Exception:
+            pass
+
+    for c in CANONICAL_CHANNELS:
+        live = channel_map.get(c["id"], {})
+        channels_summary.append(
+            {
+                "channel_id": c["id"],
+                "handle": live.get("custom_url") or c["handle"],
+                "title": live.get("title") or c["handle"],
+                "account": c["account"],
+                "subscribers": live.get("subscribers"),
+                "total_views": live.get("total_views"),
+                "video_count": live.get("video_count"),
+                "studio_url": f"https://studio.youtube.com/channel/{c['id']}",
+            }
+        )
+
     drive_info: dict[str, Any] = {"status": "unknown"}
     try:
         proc = subprocess.run(["rclone", "about", "gdrive:", "--json"], capture_output=True, text=True, timeout=15)
@@ -407,22 +595,6 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
     except Exception as exc:
         drive_info = {"status": "error", "error": str(exc)[:180]}
 
-    # 5. Google Colab GPU sessions
-    colab_info: dict[str, Any] = {"active_sessions": 0, "sessions": [], "status": "idle"}
-    colab_bin = GKD_LOCAL / ".venv" / "bin" / "colab"
-    if colab_bin.exists():
-        try:
-            proc = subprocess.run([str(colab_bin), "ls"], capture_output=True, text=True, timeout=30)
-            out = (proc.stdout + "\n" + proc.stderr).strip()
-            if "No active sessions found" in out:
-                colab_info = {"active_sessions": 0, "sessions": [], "status": "idle"}
-            else:
-                lines = [ln.strip() for ln in out.splitlines() if ln.strip() and not ln.strip().startswith("[colab]")]
-                colab_info = {"active_sessions": len(lines), "sessions": lines[:10], "status": "active" if lines else "idle"}
-        except Exception as exc:
-            colab_info = {"active_sessions": 0, "sessions": [], "status": "error", "error": str(exc)[:150]}
-
-    # 6. Gemini API Key health
     gemini_info: dict[str, Any] = {"status": "unconfigured"}
     gem_key = env.get("GEMINI_API_KEY", "").strip()
     if gem_key:
@@ -441,9 +613,10 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
 
     return {
         "cloud_projects": projects,
+        "youtube_channels": channels_summary,
         "youtube_tokens": tokens,
         "google_drive": drive_info,
-        "google_colab": colab_info,
+        "google_colab": collect_colab_usage(),
         "gemini_api": gemini_info,
     }
 
@@ -452,11 +625,11 @@ def collect_all(refresh_gflow: bool = False, probe_youtube: bool = False) -> dic
     env = load_env_files()
     elevenlabs = collect_elevenlabs(env)
     gflow = collect_gflow(refresh=refresh_gflow)
-    flow_music = collect_flow_music(gflow, elevenlabs)
+    flow_music = collect_flow_music(env, gflow, elevenlabs)
     google = collect_youtube_and_google(env, probe_youtube=probe_youtube)
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at_ist": now_ist_iso(),
         "generated_at_utc": now_utc_iso(),
         "elevenlabs": elevenlabs,
