@@ -456,7 +456,32 @@ def collect_colab_usage() -> dict[str, Any]:
     }
 
 
-def collect_gemini_usage(env: dict[str, str], cloud_projects: list[dict[str, Any]]) -> dict[str, Any]:
+def infer_gemini_plan(profile: dict[str, Any] | None) -> tuple[str, int]:
+    """Infer Google AI plan tier (Ultra / Pro / Free) and monthly credit allowance."""
+    if not profile:
+        return ("Free", 100)
+    raw = " ".join(
+        str(profile.get(k) or "")
+        for k in ("user_paygate_tier", "service_tier", "sku")
+    ).upper()
+    if "ULTRA" in raw:
+        return ("Ultra", 25000)
+    if "PRO" in raw or "PLUS" in raw or "ONE_AI" in raw:
+        return ("Pro", 1000)
+    sub_cr = profile.get("subscription_credits")
+    if isinstance(sub_cr, (int, float)):
+        if sub_cr >= 10000:
+            return ("Ultra", int(sub_cr))
+        if sub_cr >= 500:
+            return ("Pro", int(sub_cr))
+    return ("Free", 100)
+
+
+def collect_gemini_usage(
+    env: dict[str, str],
+    cloud_projects: list[dict[str, Any]],
+    gflow_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Collect Gemini API key health, latency, model catalog, limits, and optional Cloud Monitoring metrics."""
     import time
 
@@ -634,11 +659,49 @@ def collect_gemini_usage(env: dict[str, str], cloud_projects: list[dict[str, Any
         except Exception:
             pass
 
+    # Build Workspace Google Accounts Gemini Credits (Ultra / Pro / Free) from gflow + KNOWN_GOOGLE_ACCOUNTS
+    gflow_by_name = {
+        str(p.get("profile", "")).lower(): p
+        for p in ((gflow_data or {}).get("profiles") or [])
+    }
+    workspace_accounts: list[dict[str, Any]] = []
+    for acct in KNOWN_GOOGLE_ACCOUNTS:
+        gf_prof = gflow_by_name.get(acct["name"].lower())
+        plan, monthly_allowance = infer_gemini_plan(gf_prof)
+        authenticated = bool(gf_prof and gf_prof.get("authenticated"))
+        credits_rem = gf_prof.get("credits") if authenticated else None
+        used_credits = (
+            max(0, monthly_allowance - int(credits_rem))
+            if isinstance(credits_rem, (int, float))
+            else None
+        )
+        used_pct = (
+            round((used_credits / monthly_allowance) * 100, 1)
+            if (used_credits is not None and monthly_allowance > 0)
+            else None
+        )
+        workspace_accounts.append(
+            {
+                "name": acct["name"],
+                "email": acct["email"],
+                "role": acct["role"],
+                "plan": plan,
+                "monthly_credits": monthly_allowance,
+                "remaining_credits": credits_rem,
+                "used_credits": used_credits,
+                "used_pct": used_pct,
+                "authenticated": authenticated,
+                "status": "ok" if authenticated else (gf_prof.get("status") if gf_prof else "not_linked"),
+                "sku": gf_prof.get("sku") if gf_prof else None,
+            }
+        )
+
     return {
         "status": primary_status,
         "http_status": primary_http,
         "key_tail": primary_tail,
         "latency_ms": primary_latency_ms,
+        "workspace_accounts": workspace_accounts,
         "keys": keys_report,
         "total_models": len(catalog_models),
         "category_counts": category_counts,
@@ -665,7 +728,11 @@ def collect_gemini_usage(env: dict[str, str], cloud_projects: list[dict[str, Any
     }
 
 
-def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False) -> dict[str, Any]:
+def collect_youtube_and_google(
+    env: dict[str, str],
+    probe_youtube: bool = False,
+    gflow_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     creds_dir = GKD_REPO / "data" / "credentials"
     projects_dir = creds_dir / "projects"
 
@@ -822,7 +889,7 @@ def collect_youtube_and_google(env: dict[str, str], probe_youtube: bool = False)
     except Exception as exc:
         drive_info = {"status": "error", "error": str(exc)[:180]}
 
-    gemini_info = collect_gemini_usage(env, projects)
+    gemini_info = collect_gemini_usage(env, projects, gflow_data=gflow_data)
 
     return {
         "cloud_projects": projects,
@@ -839,7 +906,7 @@ def collect_all(refresh_gflow: bool = False, probe_youtube: bool = False) -> dic
     elevenlabs = collect_elevenlabs(env)
     gflow = collect_gflow(refresh=refresh_gflow)
     flow_music = collect_flow_music(env, gflow, elevenlabs)
-    google = collect_youtube_and_google(env, probe_youtube=probe_youtube)
+    google = collect_youtube_and_google(env, probe_youtube=probe_youtube, gflow_data=gflow)
 
     return {
         "schema_version": 2,

@@ -1,5 +1,7 @@
 const LOCAL_EL_KEYS_STORAGE = "usage_dashboard_elevenlabs_keys_v1";
 const LOCAL_GEMINI_KEYS_STORAGE = "usage_dashboard_gemini_keys_v1";
+const LOCAL_GEMINI_PLANS_STORAGE = "usage_dashboard_gemini_plans_v1";
+const GEMINI_PLAN_QUOTAS = { Ultra: 25000, Pro: 1000, Free: 100 };
 const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8787";
 const LOCAL_BRIDGE_URL = `${LOCAL_BRIDGE_BASE}/api/status`;
 
@@ -107,6 +109,55 @@ function getBrowserGeminiKeys() {
 
 function saveBrowserGeminiKeys(list) {
   localStorage.setItem(LOCAL_GEMINI_KEYS_STORAGE, JSON.stringify(list));
+}
+
+function getGeminiPlanOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_GEMINI_PLANS_STORAGE) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function setGeminiPlanOverride(accountName, plan) {
+  const map = getGeminiPlanOverrides();
+  map[accountName] = plan;
+  localStorage.setItem(LOCAL_GEMINI_PLANS_STORAGE, JSON.stringify(map));
+  if (currentData) renderAll(currentData);
+}
+window.setGeminiPlanOverride = setGeminiPlanOverride;
+
+function getWorkspaceGeminiAccounts(data) {
+  const g = data.google || {};
+  const gem = g.gemini_api || {};
+  const gfProfiles = (data.gflow || {}).profiles || [];
+  const gfByName = Object.fromEntries(gfProfiles.map((p) => [String(p.profile || "").toLowerCase(), p]));
+  const overrides = getGeminiPlanOverrides();
+
+  const baseList = (gem.workspace_accounts && gem.workspace_accounts.length)
+    ? gem.workspace_accounts
+    : (g.google_colab?.accounts || []).map((a) => {
+        const gf = gfByName[String(a.name || "").toLowerCase()];
+        return {
+          name: a.name,
+          email: a.email,
+          role: a.role,
+          plan: "Free",
+          monthly_credits: 100,
+          remaining_credits: gf && gf.authenticated ? gf.credits : null,
+          authenticated: Boolean(gf && gf.authenticated),
+          status: gf && gf.authenticated ? "ok" : (gf?.status || "not_linked"),
+        };
+      });
+
+  return baseList.map((a) => {
+    const plan = overrides[a.name] || a.plan || "Free";
+    const monthly = GEMINI_PLAN_QUOTAS[plan] ?? a.monthly_credits ?? 100;
+    const rem = a.remaining_credits;
+    const used = rem != null ? Math.max(0, monthly - Number(rem)) : null;
+    const pct = used != null && monthly > 0 ? Number(((used / monthly) * 100).toFixed(1)) : null;
+    return { ...a, plan, monthly_credits: monthly, used_credits: used, used_pct: pct };
+  });
 }
 
 async function fetchGeminiLive(apiKey, label) {
@@ -237,10 +288,17 @@ function renderAllKPIs(data, elAccounts) {
   const totalVideos = channels.reduce((s, c) => s + Number(c.video_count || 0), 0);
   const el = data.elevenlabs || {};
 
-  // Overview KPIs: Gemini API -> Google Plan & Cloud -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
-  const gemModelsCount = gem.total_models || (gem.flagship_models || []).length || 0;
+  // Overview KPIs: Gemini AI Credits -> Google Plan & Cloud -> Colab -> Flow -> Flow Music -> ElevenLabs -> YouTube
+  const wsGemAccts = getWorkspaceGeminiAccounts(data);
+  const totalGemCredits = wsGemAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
+  const totalGemQuota = wsGemAccts.reduce((s, a) => s + Number(a.monthly_credits || 0), 0);
+  const linkedGemAccts = wsGemAccts.filter((a) => a.authenticated).length;
+  const ultraCount = wsGemAccts.filter((a) => a.plan === "Ultra").length;
+  const proCount = wsGemAccts.filter((a) => a.plan === "Pro").length;
+  const freeCount = wsGemAccts.filter((a) => a.plan === "Free").length;
+
   renderKpiStrip("kpi-overview", [
-    { label: "1. Gemini API Usage", icon: ICONS.sparkle, value: gem.status === "ok" ? `${gemModelsCount || "Active"} models` : (gem.status || "—"), meta: gem.requests_24h != null ? `${fmtNum(gem.requests_24h)} reqs/24h · Key ${gem.key_tail || "—"}` : `Key ${gem.key_tail || "—"} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : "HTTP " + (gem.http_status || "—")}` },
+    { label: "1. Gemini AI Credits", icon: ICONS.sparkle, value: `${fmtNum(totalGemCredits)} credits`, meta: `${linkedGemAccts}/${wsGemAccts.length} accounts · Ultra: ${ultraCount} · Pro: ${proCount} · Free: ${freeCount}` },
     { label: "2. Google Plan & Cloud Pool", icon: ICONS.cloud, value: `${availProjects}/${projects.length} projects`, meta: `${fmtNum(availProjects * 10000)} YT units/day · Resets ${projects[0]?.next_reset_ist || "12:30 IST"}` },
     { label: "3. Colab GPU Credits", icon: ICONS.cpu, value: `${colab.compute_units_balance ?? "—"} CU`, meta: `${colab.active_assignments || 0} GPUs (${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left)` },
     { label: "4. Google Flow (gflow)", icon: ICONS.flow, value: `${fmtNum(gf.total_credits)} credits`, meta: `${okProfiles}/${gf.count || 0} profiles active` },
@@ -250,13 +308,11 @@ function renderAllKPIs(data, elAccounts) {
   ]);
 
   // Gemini Usage KPIs
-  const gemKeys = gem.keys || (gem.key_tail ? [{ label: "Primary (GEMINI_API_KEY)", key_tail: gem.key_tail, status: gem.status, http_status: gem.http_status, latency_ms: gem.latency_ms, models_count: gemModelsCount }] : []);
-  const okGemKeys = gemKeys.filter((k) => k.status === "ok").length;
   renderKpiStrip("kpi-gemini", [
-    { label: "Gemini API Health", icon: ICONS.sparkle, value: String(gem.status || "unknown").toUpperCase(), meta: `${okGemKeys}/${gemKeys.length || 1} keys healthy · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
-    { label: "Available Models", icon: ICONS.sparkle, value: fmtNum(gemModelsCount), meta: `2.5: ${(gem.category_counts || {}).gemini_2_5 || 0} · 2.0: ${(gem.category_counts || {}).gemini_2_0 || 0} · Media: ${(gem.category_counts || {}).imagen_veo || 0}` },
-    { label: "24h API Requests", icon: ICONS.cloud, value: gem.requests_24h != null ? fmtNum(gem.requests_24h) : "AI Studio", meta: gem.errors_24h != null ? `${fmtNum(gem.errors_24h)} errors (Cloud Monitoring)` : "Open AI Studio Usage for billing/TPM" },
-    { label: "Max Context Window", icon: ICONS.cpu, value: (() => { const mx = Math.max(0, ...(gem.flagship_models || []).map((m) => Number(m.input_token_limit || 0))); return mx ? `${(mx / 1048576).toFixed(0)}M tokens` : "1M tokens"; })(), meta: `Key tail: ${gem.key_tail || "—"}` },
+    { label: "Total Gemini Credits Left", icon: ICONS.sparkle, value: fmtNum(totalGemCredits), meta: `of ${fmtNum(totalGemQuota)} monthly quota across ${wsGemAccts.length} accounts` },
+    { label: "Workspace Plans", icon: ICONS.sparkle, value: `${ultraCount}U · ${proCount}P · ${freeCount}F`, meta: `Ultra (25K) · Pro (1K) · Free (100)` },
+    { label: "Synced Google Accounts", icon: ICONS.cloud, value: `${linkedGemAccts} / ${wsGemAccts.length}`, meta: `${wsGemAccts.length - linkedGemAccts} need gflow/auth link` },
+    { label: "Gemini API Health", icon: ICONS.cpu, value: String(gem.status || "unknown").toUpperCase(), meta: `Key ${gem.key_tail || "—"} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
   ]);
 
   // Google AI & Cloud KPIs
@@ -534,7 +590,8 @@ function renderGoogleAI(data) {
 function renderGemini(data) {
   const g = data.google || {};
   const gem = g.gemini_api || {};
-  const cats = gem.category_counts || {};
+  const wsAccts = getWorkspaceGeminiAccounts(data);
+  const filteredAccts = wsAccts.filter((a) => matchesQuery(`${a.name} ${a.email} ${a.role} ${a.plan} ${a.status}`));
   const flagships = (gem.flagship_models || []).filter((m) => matchesQuery(`${m.name} ${m.display_name} ${m.category}`));
   const links = gem.links || {
     ai_studio_usage: "https://aistudio.google.com/app/usage",
@@ -543,62 +600,73 @@ function renderGemini(data) {
     cloud_quotas: "https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas",
   };
 
+  const totalRem = wsAccts.reduce((s, a) => s + Number(a.remaining_credits || 0), 0);
+  const acctPill = document.getElementById("gemini-accounts-pill");
+  if (acctPill) {
+    acctPill.textContent = `${fmtNum(totalRem)} credits left · ${wsAccts.filter((a) => a.authenticated).length}/${wsAccts.length} synced`;
+  }
+
   const pill = document.getElementById("gemini-summary-pill");
   if (pill) {
     pill.className = `pill ${pillClass(gem.status)}`;
     pill.textContent = `${gem.status || "unknown"} · ${fmtNum(gem.total_models || flagships.length)} models · ${gem.key_tail || "—"}`;
   }
 
-  // Chart 1: Model Catalog Breakdown
-  const catValues = [
-    cats.gemini_2_5 || 0,
-    cats.gemini_2_0 || 0,
-    cats.imagen_veo || 0,
-    cats.embeddings || 0,
-    cats.other || 0,
-  ];
+  // Chart 1: Remaining vs Used Gemini Credits per Google Account
   upsertChart("chart-gemini-models", {
+    type: "bar",
+    data: {
+      labels: wsAccts.map((a) => `${a.name} (${a.plan})`),
+      datasets: [
+        { label: "Remaining Credits", data: wsAccts.map((a) => a.remaining_credits || 0), backgroundColor: GREEN },
+        { label: "Used Credits", data: wsAccts.map((a) => a.used_credits || 0), backgroundColor: VIOLET },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: "bottom" } } },
+  });
+
+  // Chart 2: Workspace Plan Breakdown (Ultra / Pro / Free)
+  const ultraCnt = wsAccts.filter((a) => a.plan === "Ultra").length;
+  const proCnt = wsAccts.filter((a) => a.plan === "Pro").length;
+  const freeCnt = wsAccts.filter((a) => a.plan === "Free").length;
+  upsertChart("chart-gemini-usage", {
     type: "doughnut",
     data: {
-      labels: ["Gemini 2.5", "Gemini 2.0", "Imagen & Veo", "Embeddings", "Other"],
-      datasets: [{ data: catValues.some((v) => v > 0) ? catValues : [1], backgroundColor: [VIOLET, TEAL, GREEN, "#0ea5e9", "#94a3b8"], borderWidth: 0 }],
+      labels: [`Ultra (${ultraCnt})`, `Pro (${proCnt})`, `Free (${freeCnt})`],
+      datasets: [{ data: [ultraCnt, proCnt, freeCnt], backgroundColor: [VIOLET, TEAL, GREEN], borderWidth: 0 }],
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
   });
 
-  // Chart 2: Daily Requests (if Cloud Monitoring available) else Flagship Token Capacity
-  const daily = gem.daily_requests || [];
-  const titleEl = document.getElementById("gemini-usage-chart-title");
-  const subEl = document.getElementById("gemini-usage-chart-sub");
-  if (daily.length > 0) {
-    if (titleEl) titleEl.textContent = "Gemini API Daily Requests (7 Days)";
-    if (subEl) subEl.textContent = `Cloud Monitoring telemetry (${gem.gcp_project || "GCP"})`;
-    upsertChart("chart-gemini-usage", {
-      type: "bar",
-      data: {
-        labels: daily.map((d) => d.date),
-        datasets: [
-          { label: "Requests", data: daily.map((d) => d.requests || 0), backgroundColor: TEAL },
-          { label: "Errors", data: daily.map((d) => d.errors || 0), backgroundColor: RED },
-        ],
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
-    });
-  } else {
-    if (titleEl) titleEl.textContent = "Flagship Models — Token Capacity";
-    if (subEl) subEl.textContent = "Input context window (K tokens) & max output (K tokens)";
-    const chartModels = (gem.flagship_models || []).slice(0, 6);
-    upsertChart("chart-gemini-usage", {
-      type: "bar",
-      data: {
-        labels: chartModels.map((m) => m.name),
-        datasets: [
-          { label: "Input Limit (K)", data: chartModels.map((m) => Math.round((m.input_token_limit || 0) / 1024)), backgroundColor: VIOLET },
-          { label: "Output Limit (K)", data: chartModels.map((m) => Math.round((m.output_token_limit || 0) / 1024)), backgroundColor: GREEN },
-        ],
-      },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { type: "logarithmic" } }, plugins: { legend: { position: "bottom" } } },
-    });
+  // Table: All Workspace Google Accounts — Gemini Credits (Ultra / Pro / Free)
+  const acctTbody = document.querySelector("#gemini-accounts-table tbody");
+  if (acctTbody) {
+    acctTbody.innerHTML = filteredAccts
+      .map((a) => {
+        const pct = a.used_pct != null ? Math.min(100, a.used_pct) : 0;
+        const barCls = pct >= 95 ? "bad" : pct >= 80 ? "warn" : "";
+        const planSelect = `<select class="btn btn-sm btn-secondary" style="padding:2px 6px;" onchange="setGeminiPlanOverride('${a.name}', this.value)">
+          <option value="Ultra" ${a.plan === "Ultra" ? "selected" : ""}>Ultra (25K)</option>
+          <option value="Pro" ${a.plan === "Pro" ? "selected" : ""}>Pro (1K)</option>
+          <option value="Free" ${a.plan === "Free" ? "selected" : ""}>Free (100)</option>
+        </select>`;
+        return `
+        <tr>
+          <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
+          <td>${a.email}</td>
+          <td>${planSelect}</td>
+          <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+          <td>${fmtNum(a.monthly_credits)} / mo</td>
+          <td style="min-width:120px;">
+            ${a.used_pct != null ? `<div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${pct}%"></div></div><span class="muted">${a.used_pct}% used</span>` : `<span class="muted">Not synced</span>`}
+          </td>
+          <td>
+            <span class="pill ${pillClass(a.authenticated ? "ok" : a.status)}">${a.authenticated ? "synced" : a.status}</span>
+            ${!a.authenticated ? `<button class="btn btn-fix" onclick="triggerFix('gflow','${a.name}','gflow auth login --browser chrome --profile ${a.name}')">⚡ Link</button>` : `<a href="https://one.google.com/ai" target="_blank" rel="noopener" style="margin-left:6px;">Plan ↗</a>`}
+          </td>
+        </tr>`;
+      })
+      .join("");
   }
 
   // Cards: API Keys + Console Quick Links

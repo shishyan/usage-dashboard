@@ -123,23 +123,41 @@
       <div class="charts-grid">
         <div class="panel chart-card accent-violet">
           <div class="panel-header">
-            <div><h2>Gemini Model Catalog Breakdown</h2><p class="panel-sub">Available models by family (2.5, 2.0, Imagen/Veo, Embeddings)</p></div>
-            <button id="btn-byo-gemini" class="btn btn-sm btn-secondary">⟳ Live-Check Gemini Key</button>
+            <div><h2>Gemini AI Credits by Google Account</h2><p class="panel-sub">Remaining vs used credits across Ultra / Pro / Free plans</p></div>
           </div>
           <div class="chart-wrap"><canvas id="chart-gemini-models"></canvas></div>
         </div>
         <div class="panel chart-card accent-teal">
           <div class="panel-header">
-            <div><h2 id="gemini-usage-chart-title">Gemini Flagship Token Capacity</h2><p class="panel-sub" id="gemini-usage-chart-sub">Input context &amp; output token limits (or 7-day Cloud Monitoring requests)</p></div>
+            <div><h2 id="gemini-usage-chart-title">Workspace Plan Breakdown</h2><p class="panel-sub" id="gemini-usage-chart-sub">Ultra (25,000/mo) · Pro (1,000/mo) · Free (100/mo)</p></div>
           </div>
           <div class="chart-wrap"><canvas id="chart-gemini-usage"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel accent-violet">
+        <div class="panel-header">
+          <div>
+            <h2>Workspace Google Accounts — Gemini Credits (Ultra / Pro / Free)</h2>
+            <p class="panel-sub">Live credits per Google account · Select plan tier inline to calibrate monthly allowance</p>
+          </div>
+          <span id="gemini-accounts-pill" class="pill pill-teal">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gemini-accounts-table">
+            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>Remaining Credits</th><th>Monthly Quota</th><th>Usage</th><th>Status / Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
 
       <div class="panel accent-teal">
         <div class="panel-header">
           <div><h2>Gemini API Keys &amp; Telemetry Report</h2><p class="panel-sub">Live API key health, latency, and direct AI Studio / Cloud Console links</p></div>
-          <span id="gemini-summary-pill" class="pill">—</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-byo-gemini" class="btn btn-sm btn-secondary">⟳ Live-Check Gemini Key</button>
+            <span id="gemini-summary-pill" class="pill">—</span>
+          </div>
         </div>
         <div id="gemini-keys-cards" class="card-grid"></div>
       </div>
