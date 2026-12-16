@@ -89,11 +89,18 @@ def load_env_files() -> dict[str, str]:
 
 
 def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
-    # GuruKulaDesam is PRIMARY; ShishyanTM is SECONDARY
-    candidates = [
+    # GuruKulaDesam is PRIMARY; ShishyanTM is SECONDARY; also scan Karmic-Genie-Show/.env for any additional keys
+    candidates: list[tuple[str, str, str, bool]] = [
         ("Primary (GuruKulaDesam)", "ELEVENLABS_FALLBACK_API_KEY", env.get("ELEVENLABS_FALLBACK_API_KEY", ""), True),
         ("Secondary (ShishyanTM)", "ELEVENLABS_API_KEY", env.get("ELEVENLABS_API_KEY", ""), False),
     ]
+    kgs_env = KGS_REPO / ".env"
+    if kgs_env.exists():
+        for ln in kgs_env.read_text(encoding="utf-8", errors="ignore").splitlines():
+            ln = ln.strip()
+            if ln.startswith("ELEVENLABS_API_KEY="):
+                k_val = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                candidates.append(("KarmicGenie (Workspace)", "Karmic-Genie-Show/.env", k_val, False))
     seen_keys: set[str] = set()
     accounts: list[dict[str, Any]] = []
     total_remaining = 0

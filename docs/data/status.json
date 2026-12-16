@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-16 11:39:45 IST",
-  "generated_at_utc": "2026-12-16T06:09:45Z",
+  "generated_at_ist": "2026-12-16 11:59:45 IST",
+  "generated_at_utc": "2026-12-16T06:29:45Z",
   "elevenlabs": {
     "accounts": [
       {
@@ -12,10 +12,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 223901,
+        "used_chars": 226739,
         "limit_chars": 600026,
-        "remaining_chars": 376125,
-        "used_pct": 37.3,
+        "remaining_chars": 373287,
+        "used_pct": 37.8,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -37,11 +37,20 @@
         "reset_ist": "2026-12-20 22:30 IST",
         "voice_limit": 30,
         "currency": "usd"
+      },
+      {
+        "label": "KarmicGenie (Workspace)",
+        "is_primary": false,
+        "env_var": "Karmic-Genie-Show/.env",
+        "key_tail": "...fac7",
+        "status": "error",
+        "http_status": 401,
+        "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 345122,
+    "total_used_chars": 347960,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 376130,
+    "total_remaining_chars": 373292,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -169,7 +178,7 @@
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 376130
+      "elevenlabs_remaining_chars": 373292
     },
     "suno_accounts": [
       {
@@ -330,7 +339,7 @@
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
-        "expiry": "2026-12-14T21:33:33.313889Z",
+        "expiry": "2026-12-16T07:10:23.048384Z",
         "scopes_count": 1,
         "status": "quota_exceeded",
         "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
@@ -346,7 +355,7 @@
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-14T21:33:32.849092Z",
+        "expiry": "2026-12-16T07:10:22.224554Z",
         "scopes_count": 1,
         "status": "ok",
         "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
@@ -410,7 +419,7 @@
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T06:10:02.045679Z",
+        "expiry": "2026-12-16T07:10:01.053197Z",
         "scopes_count": 3,
         "status": "quota_exceeded",
         "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
@@ -455,22 +464,22 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1349355460268,
-      "free_bytes": 20466259267871,
+      "used_bytes": 1349437951312,
+      "free_bytes": 20466176776827,
       "trashed_bytes": 9781975435,
       "used_pct": 6.14
     },
     "google_colab": {
       "primary_account": "shishyan@gmail.com (Primary Colab CLI)",
-      "compute_units_balance": 686.63,
-      "usage_rate_per_hr": 4.05,
+      "compute_units_balance": 685.33,
+      "usage_rate_per_hr": 3.49,
       "active_assignments": 2,
       "active_sessions": [
         {
           "alias": "?",
-          "endpoint": "gpu-l4-s-ut-ase1b1-33swhlcqaqg0m",
-          "hardware": "L4",
-          "shape": "Standard",
+          "endpoint": "gpu-t4-hm-use1c0-3cy0r2mmdeojp",
+          "hardware": "T4",
+          "shape": "High-RAM",
           "variant": "GPU"
         },
         {
@@ -497,8 +506,8 @@
           "email": "shishyan@gmail.com",
           "role": "Primary Personal / GitHub / Drive",
           "colab_configured": true,
-          "compute_units": 686.63,
-          "usage_rate_per_hr": 4.05,
+          "compute_units": 685.33,
+          "usage_rate_per_hr": 3.49,
           "active_gpus": 2,
           "status": "active"
         },
