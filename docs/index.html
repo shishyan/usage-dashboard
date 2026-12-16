@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified Usage &amp; Quota Dashboard — Google, gflow, Flow Music &amp; ElevenLabs</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>Unified Usage &amp; Quota Dashboard</h1>
+          <p class="subtitle">Google Accounts · YouTube API Pool · gflow · Flow Music · ElevenLabs</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span id="last-updated" class="pill pill-muted">Loading…</span>
+        <button id="btn-local-bridge" class="btn btn-secondary" title="Fetch live data from local bridge http://127.0.0.1:8787/api/status">
+          ⟳ Local Bridge Refresh
+        </button>
+        <button id="btn-byo-el" class="btn btn-primary" title="Add/refresh an ElevenLabs API key locally in browser localStorage">
+          + ElevenLabs Key (Browser)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alert-banner" class="alert hidden"></div>
+
+    <!-- Top KPI Strip -->
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <!-- Filter Tabs -->
+    <nav class="tabs" aria-label="Dashboard sections">
+      <button class="tab active" data-filter="all">All Services</button>
+      <button class="tab" data-filter="elevenlabs">ElevenLabs</button>
+      <button class="tab" data-filter="gflow">gflow</button>
+      <button class="tab" data-filter="flow-music">Flow Music &amp; Audio</button>
+      <button class="tab" data-filter="google">Google &amp; YouTube</button>
+      <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, emails, channels…" />
+    </nav>
+
+    <!-- ElevenLabs Section -->
+    <section class="panel" data-section="elevenlabs">
+      <div class="panel-header">
+        <div>
+          <h2>ElevenLabs TTS &amp; Voiceover Quotas</h2>
+          <p class="panel-sub">Live character balances from <code>/v1/user/subscription</code> + pending episode queue</p>
+        </div>
+        <button id="btn-refresh-el-browser" class="btn btn-sm btn-secondary">⟳ Live-Check Browser Keys</button>
+      </div>
+      <div id="elevenlabs-cards" class="card-grid"></div>
+      <div id="pending-queue-wrap" class="subpanel"></div>
+    </section>
+
+    <!-- gflow Section -->
+    <section class="panel" data-section="gflow">
+      <div class="panel-header">
+        <div>
+          <h2>Google Flow (<code>gflow</code>) Profiles &amp; Credits</h2>
+          <p class="panel-sub">Saved Flow sessions in <code>~/.local/share/gflow-cli</code></p>
+        </div>
+        <span id="gflow-summary-pill" class="pill">—</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="gflow-table">
+          <thead>
+            <tr>
+              <th>Profile</th>
+              <th>Google Account</th>
+              <th>Status</th>
+              <th>Credits</th>
+              <th>Notes / Remediation</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Flow Music & Audio Section -->
+    <section class="panel" data-section="flow-music">
+      <div class="panel-header">
+        <div>
+          <h2>Flow Music &amp; Audio Production Status</h2>
+          <p class="panel-sub">Google Flow Music/Audio pool, <code>gflow audio</code> SFX, Suno catalog &amp; 4-stem WAVs</p>
+        </div>
+      </div>
+      <div id="flow-music-cards" class="card-grid"></div>
+    </section>
+
+    <!-- Google Accounts, YouTube, Drive, Colab & Gemini Section -->
+    <section class="panel" data-section="google">
+      <div class="panel-header">
+        <div>
+          <h2>Google Accounts, YouTube Quota Pool, Drive, Colab &amp; Gemini</h2>
+          <p class="panel-sub">OAuth channel tokens, Cloud API projects (10k units/day each), Drive storage &amp; Colab GPUs</p>
+        </div>
+      </div>
+
+      <div id="google-infra-cards" class="card-grid"></div>
+
+      <div class="split-grid">
+        <div class="subpanel">
+          <h3>YouTube Data API v3 Cloud Projects (10,000 units/day)</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="projects-table">
+              <thead>
+                <tr>
+                  <th>Project ID</th>
+                  <th>Daily Quota</th>
+                  <th>Status</th>
+                  <th>Last Exhausted</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>YouTube Channel OAuth Tokens</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="tokens-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Channel</th>
+                  <th>Subs / Videos</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for BYO ElevenLabs Key (stored only in browser localStorage) -->
+  <dialog id="el-modal" class="modal">
+    <form method="dialog" class="modal-card" id="el-modal-form">
+      <h3>Add ElevenLabs Key (Browser-Only)</h3>
+      <p class="modal-note">
+        Stored strictly in your browser's <code>localStorage</code> and queried directly against
+        <code>https://api.elevenlabs.io/v1/user/subscription</code>. Never sent to GitHub.
+      </p>
+      <label>
+        Label
+        <input type="text" id="el-key-label" placeholder="e.g. Primary ShishyanTM" required />
+      </label>
+      <label>
+        ElevenLabs API Key
+        <input type="password" id="el-key-value" placeholder="sk_..." required />
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="el-modal-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save &amp; Check</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <p>Sanitized static snapshot · Zero secrets committed · Run <code>scripts/collect_usage.py</code> or <code>scripts/serve_local.py</code> for live local sync.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

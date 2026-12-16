@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "generated_at_ist": "2026-12-16 11:13:07 IST",
+  "generated_at_utc": "2026-12-16T05:43:07Z",
+  "elevenlabs": {
+    "accounts": [
+      {
+        "label": "Primary (ShishyanTM)",
+        "env_var": "ELEVENLABS_API_KEY",
+        "key_tail": "...493e",
+        "status": "ok",
+        "tier": "creator",
+        "subscription_status": "active",
+        "used_chars": 121221,
+        "limit_chars": 121226,
+        "remaining_chars": 5,
+        "used_pct": 100.0,
+        "reset_unix": 1797786039,
+        "reset_ist": "2026-12-20 22:30 IST",
+        "voice_limit": 30,
+        "currency": "usd"
+      },
+      {
+        "label": "Fallback (GuruKulaDesam)",
+        "env_var": "ELEVENLABS_FALLBACK_API_KEY",
+        "key_tail": "...cc39",
+        "status": "ok",
+        "tier": "pro",
+        "subscription_status": "active",
+        "used_chars": 223901,
+        "limit_chars": 600026,
+        "remaining_chars": 376125,
+        "used_pct": 37.3,
+        "reset_unix": 1799904457,
+        "reset_ist": "2027-01-14 10:57 IST",
+        "voice_limit": 160,
+        "currency": "inr"
+      }
+    ],
+    "total_used_chars": 345122,
+    "total_limit_chars": 721252,
+    "total_remaining_chars": 376130,
+    "pending_queue": {
+      "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
+      "pending_thala_varalaru_count": 156,
+      "pending_actions": [
+        {
+          "priority": 1,
+          "id": "tdl_2026-11-30",
+          "channel": "@TamilDailyLife",
+          "title_ta": "திருவையாறு – கயிலாய காட்சி | பெரியபுராணம்",
+          "estimated_chars": 3100,
+          "status": "AWAITING_ELEVENLABS_CREDITS"
+        },
+        {
+          "priority": 2,
+          "id": "gkd_ep123_thiruvaiyaru",
+          "channel": "@guru-kula-desam",
+          "title_ta": "சோழப் பேரரசியர் எழுப்பிய ஒலோகமாதேவீச்சுரம் & கல்வெட்டுகள்! | திருவையாறு தல வரலாறு",
+          "estimated_chars": 3800,
+          "status": "AWAITING_ELEVENLABS_CREDITS"
+        },
+        {
+          "priority": 3,
+          "id": "tdl_2026-11-24_to_2026-11-29",
+          "channel": "@TamilDailyLife",
+          "title_ta": null,
+          "estimated_chars": 18500,
+          "status": "AWAITING_ELEVENLABS_CREDITS"
+        },
+        {
+          "priority": 4,
+          "id": "gkd_ep22_to_ep147_thala_varalaru_bank",
+          "channel": "@guru-kula-desam",
+          "title_ta": null,
+          "estimated_chars": 3800,
+          "status": "AWAITING_ELEVENLABS_CREDITS"
+        }
+      ]
+    }
+  },
+  "gflow": {
+    "status": "partial",
+    "total_credits": 56,
+    "count": 5,
+    "profiles": [
+      {
+        "profile": "gurukuladesam",
+        "email": "gurukuladesam@gmail.com",
+        "is_default": false,
+        "authenticated": true,
+        "credits": 5,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "ok",
+        "error": null,
+        "error_type": null
+      },
+      {
+        "profile": "nagaraj957",
+        "email": "nagaraj957@gmail.com",
+        "is_default": false,
+        "authenticated": true,
+        "credits": 1,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "ok",
+        "error": null,
+        "error_type": null
+      },
+      {
+        "profile": "nagaraj97",
+        "email": "nagaraj957@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "error",
+        "error": "Google Flow web app error",
+        "error_type": "FlowAppError"
+      },
+      {
+        "profile": "sashanaga",
+        "email": "sashanaga@gmail.com",
+        "is_default": true,
+        "authenticated": true,
+        "credits": 50,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "ok",
+        "error": null,
+        "error_type": null
+      },
+      {
+        "profile": "shishyan",
+        "email": "shishyan@gmail.com",
+        "is_default": false,
+        "authenticated": false,
+        "credits": null,
+        "subscription_credits": null,
+        "user_paygate_tier": null,
+        "service_tier": null,
+        "sku": null,
+        "status": "error",
+        "error": "Google Flow web app error",
+        "error_type": "FlowAppError"
+      }
+    ]
+  },
+  "flow_music": {
+    "google_flow_audio_pool": {
+      "provider": "Google Flow (flow.google.com)",
+      "shared_credits": 56,
+      "active_profiles": 3,
+      "total_profiles": 5,
+      "note": "Google Flow Music & Sound share the Flow account credit pool above."
+    },
+    "gflow_sound_fx": {
+      "cli": "gflow audio generate",
+      "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
+      "elevenlabs_remaining_chars": 376130
+    },
+    "suno_catalog": {
+      "lyrics_cached": 0,
+      "metadata_cached": 903
+    },
+    "studio_music_stems": {
+      "all_present": true,
+      "stems": {
+        "Intro.wav": true,
+        "Interlude.wav": true,
+        "Background.wav": true,
+        "Outro.wav": true
+      }
+    }
+  },
+  "google": {
+    "cloud_projects": [
+      {
+        "project_id": "472322435541",
+        "daily_quota_units": 10000,
+        "is_exhausted": false,
+        "exhausted_at": "2026-11-05 04:10:33",
+        "status": "available"
+      },
+      {
+        "project_id": "623794382117",
+        "daily_quota_units": 10000,
+        "is_exhausted": false,
+        "exhausted_at": null,
+        "status": "available"
+      },
+      {
+        "project_id": "839236964216",
+        "daily_quota_units": 10000,
+        "is_exhausted": false,
+        "exhausted_at": "2026-11-08 04:06:55",
+        "status": "available"
+      },
+      {
+        "project_id": "942198183044",
+        "daily_quota_units": 10000,
+        "is_exhausted": false,
+        "exhausted_at": null,
+        "status": "available"
+      }
+    ],
+    "youtube_tokens": [
+      {
+        "name": "token",
+        "has_refresh_token": true,
+        "expiry": "2026-12-02T04:56:06.557060Z",
+        "scopes_count": 2,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_472322435541",
+        "has_refresh_token": true,
+        "expiry": "2026-12-14T21:33:33.313889Z",
+        "scopes_count": 1,
+        "status": "quota_exceeded",
+        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+      },
+      {
+        "name": "token_942198183044",
+        "has_refresh_token": true,
+        "expiry": "2026-11-25T20:47:31.390012Z",
+        "scopes_count": 1,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_gkd_839236964216",
+        "has_refresh_token": true,
+        "expiry": "2026-12-14T21:33:32.849092Z",
+        "scopes_count": 1,
+        "status": "ok",
+        "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
+        "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
+        "subscribers": 322,
+        "video_count": 419
+      },
+      {
+        "name": "token_gkd_942198183044",
+        "has_refresh_token": true,
+        "expiry": "2026-11-26T15:03:43.691877Z",
+        "scopes_count": 1,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_gurukuladesam",
+        "has_refresh_token": true,
+        "expiry": "2026-12-02T04:56:08.537894Z",
+        "scopes_count": 2,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_gurukuladesam2",
+        "has_refresh_token": true,
+        "expiry": "2026-12-02T04:56:08.988783Z",
+        "scopes_count": 1,
+        "status": "error",
+        "error": "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant', 'error_description': 'Token has been expired or revoked.'})"
+      },
+      {
+        "name": "token_gurukuladesam_472322435541",
+        "has_refresh_token": true,
+        "expiry": "2026-12-09T17:04:59.756416Z",
+        "scopes_count": 2,
+        "status": "error",
+        "error": "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant', 'error_description': 'Token has been expired or revoked.'})"
+      },
+      {
+        "name": "token_gurukuladesam_942198183044",
+        "has_refresh_token": true,
+        "expiry": "2026-11-25T20:47:32.462196Z",
+        "scopes_count": 1,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_gurukuladesam_flagship",
+        "has_refresh_token": true,
+        "expiry": "2026-12-16T06:27:59Z",
+        "scopes_count": 3,
+        "status": "ok",
+        "channel_id": "UCPqB1A_WzpLJec6q69BOO3Q",
+        "channel_title": "குரு குல தேசம் (Guru Kula Desam)",
+        "subscribers": 322,
+        "video_count": 419
+      },
+      {
+        "name": "token_influenzian",
+        "has_refresh_token": true,
+        "expiry": "2026-12-16T06:10:02.045679Z",
+        "scopes_count": 3,
+        "status": "quota_exceeded",
+        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+      },
+      {
+        "name": "token_intelligentian",
+        "has_refresh_token": true,
+        "expiry": "2026-12-02T04:56:10.356455Z",
+        "scopes_count": 4,
+        "status": "error",
+        "error": "('invalid_grant: Bad Request', {'error': 'invalid_grant', 'error_description': 'Bad Request'})"
+      },
+      {
+        "name": "token_karmicgenie",
+        "has_refresh_token": true,
+        "expiry": "2026-12-15T09:39:19.401938Z",
+        "scopes_count": 3,
+        "status": "quota_exceeded",
+        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+      },
+      {
+        "name": "token_lotusnaga",
+        "has_refresh_token": true,
+        "expiry": "2026-12-15T12:53:06.055067Z",
+        "scopes_count": 3,
+        "status": "ok",
+        "channel_id": "UCYBmbzfDMh2xmV5Z-Ms59AQ",
+        "channel_title": "Thamarai Nagarajan",
+        "subscribers": 96,
+        "video_count": 103
+      },
+      {
+        "name": "token_tamildailylife",
+        "has_refresh_token": true,
+        "expiry": "2026-12-15T18:00:39.774845Z",
+        "scopes_count": 3,
+        "status": "quota_exceeded",
+        "error": "<HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2Cstatistics&mine=true&alt=json returned \"The request cannot be completed because you"
+      }
+    ],
+    "google_drive": {
+      "status": "ok",
+      "total_bytes": 21990232555520,
+      "used_bytes": 1349319477371,
+      "free_bytes": 20466295250768,
+      "trashed_bytes": 9781975435,
+      "used_pct": 6.14
+    },
+    "google_colab": {
+      "active_sessions": 0,
+      "sessions": [],
+      "status": "idle"
+    },
+    "gemini_api": {
+      "status": "ok",
+      "http_status": 200,
+      "key_tail": "...sSLg"
+    }
+  }
+}
