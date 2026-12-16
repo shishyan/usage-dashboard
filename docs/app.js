@@ -169,6 +169,157 @@ function clearAgyTimer(accountName) {
 }
 window.clearAgyTimer = clearAgyTimer;
 
+function switchTab(tabName) {
+  document.querySelectorAll(".tab[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+  currentTab = tabName;
+  applyTabVisibility();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+window.switchTab = switchTab;
+
+async function switchAccount(targetType, targetValue) {
+  showAlert(`Switching ${targetType} → ${targetValue}…`, 0);
+  try {
+    const body = targetType === "auto_failover" ? { target_type: targetType, enabled: Boolean(targetValue) } : { target_type: targetType, target: targetValue };
+    const res = await fetch(`${LOCAL_BRIDGE_BASE}/api/switch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    if (d.status) await renderAll(d.status);
+    showAlert(d.message || "Switched active account.", 6000);
+  } catch {
+    showAlert("Local bridge offline — start `python3 scripts/serve_local.py` to switch accounts from browser.", 8000);
+  }
+}
+window.switchAccount = switchAccount;
+
+function renderAgentRouter(data, elAccounts) {
+  const ar = data.agent_routing || {};
+  const ws = getWorkspaceGeminiAccounts(data);
+  const gfProfiles = (data.gflow || {}).profiles || [];
+  const projects = (data.google || {}).cloud_projects || [];
+  const colab = (data.google || {}).google_colab || {};
+  const sunoAccts = (data.flow_music || {}).suno_accounts || [];
+
+  const autoBtn = document.getElementById("btn-toggle-autofailover");
+  if (autoBtn) {
+    const on = Boolean(ar.auto_failover !== false);
+    autoBtn.textContent = on ? "⚡ Auto-Failover: ON" : "Auto-Failover: OFF";
+    autoBtn.className = on ? "btn btn-sm btn-primary" : "btn btn-sm btn-secondary";
+    autoBtn.onclick = () => switchAccount("auto_failover", !on);
+  }
+
+  const stages = ar.autonomy_stages || [];
+  const readyStages = stages.filter((s) => s.status === "ready").length;
+  const rPill = document.getElementById("routing-summary-pill");
+  if (rPill) {
+    rPill.className = `pill ${readyStages === stages.length && stages.length ? "pill-ok" : "pill-teal"}`;
+    rPill.textContent = stages.length ? `${readyStages}/${stages.length} stages ready${ar.last_auto_heal ? " · Auto-healed" : ""}` : "Ready";
+  }
+
+  const visSel = ar.visual_cli_profile || ar.recommended_visual_cli || "sashanaga";
+  const webSel = ar.web_video_primary || ar.recommended_web_video || "gurukuladesam";
+  const fmSel = ar.flowmusic_account || "gurukuladesam";
+  const voiceSel = ar.voice_slot || "auto";
+  const ytSel = ar.youtube_gcp_project || (projects[0] && projects[0].project_id) || "";
+
+  const cliOpts = (gfProfiles.length ? gfProfiles : ws.map((a) => ({ profile: a.name, authenticated: a.authenticated, credits: a.remaining_credits })))
+    .map((p) => `<option value="${p.profile}" ${p.profile === visSel ? "selected" : ""}>${p.profile} (${p.authenticated ? `${fmtNum(p.credits)} cr` : "needs auth"})</option>`)
+    .join("");
+  const webOpts = ws
+    .slice(0, 4)
+    .map((a) => `<option value="${a.name}" ${a.name === webSel ? "selected" : ""}>${a.name} (${a.weekly.veo_weekly_used}/${a.weekly.veo_weekly_limit} · ${a.weekly.veo_status})</option>`)
+    .join("");
+  const fmOpts = ws
+    .map((a) => `<option value="${a.name}" ${a.name === fmSel ? "selected" : ""}>${a.name} (${a.chrome_profile_dir || "Chrome"})</option>`)
+    .join("");
+  const voiceOpts = [
+    ["auto", `Auto (${fmtNum((data.elevenlabs || {}).total_remaining_chars)} chars)`],
+    ["primary", `Primary (${fmtNum((elAccounts[0] || {}).remaining_chars)} chars)`],
+    ["secondary", `Secondary (${fmtNum((elAccounts[1] || {}).remaining_chars)} chars)`],
+  ]
+    .map(([v, lbl]) => `<option value="${v}" ${v === voiceSel ? "selected" : ""}>${lbl}</option>`)
+    .join("");
+  const ytOpts = projects.length
+    ? projects.map((p) => `<option value="${p.project_id}" ${p.project_id === ytSel ? "selected" : ""}>${p.project_id} (${p.status})</option>`).join("")
+    : `<option value="">No GCP projects</option>`;
+
+  const activeSessions = colab.active_sessions || [];
+  const stopGpuBtns = activeSessions
+    .map((s) => `<button class="btn btn-fix" onclick="triggerFix('colab_stop','${s.endpoint || s.alias}','colab stop -s ${s.endpoint || s.alias}')">⏹ Stop ${s.hardware || "GPU"}</button>`)
+    .join("");
+
+  const cards = [
+    {
+      title: "Visual & Image CLI (gflow)",
+      stageStatus: (gfProfiles.find((p) => p.profile === visSel)?.credits || 0) > 0 ? "ready" : "degraded",
+      badge: visSel,
+      selectHtml: `<select class="router-select" onchange="switchAccount('visual_cli', this.value)">${cliOpts}</select>`,
+      btnHtml: `<button class="btn btn-secondary btn-xs" onclick="triggerFix('gflow','${visSel}','gflow auth login --profile ${visSel}')">🔑 Auth</button>`,
+      note: ar.last_auto_heal || `Recommended: ${ar.recommended_visual_cli || visSel}`,
+    },
+    {
+      title: "Web Video Animator (:98)",
+      stageStatus: (ws.find((a) => a.name === webSel)?.weekly?.veo_status === "ready") ? "ready" : "degraded",
+      badge: webSel,
+      selectHtml: `<select class="router-select" onchange="switchAccount('web_video', this.value)">${webOpts}</select>`,
+      btnHtml: `<button class="btn btn-secondary btn-xs" onclick="triggerFix('gemini_web','${webSel}','google-chrome gemini.google.com')">🔑 Auth Web</button>`,
+      note: `Recommended next: ${ar.recommended_web_video || "—"}`,
+    },
+    {
+      title: "Long-Form Music Video Studio",
+      stageStatus: "ready",
+      badge: fmSel,
+      selectHtml: `<select class="router-select" onchange="switchAccount('flowmusic', this.value)">${fmOpts}</select>`,
+      btnHtml: `<button class="btn btn-secondary btn-xs" onclick="triggerFix('flowmusic','${fmSel}','google-chrome flowmusic.app')">🔑 Auth Studio</button>`,
+      note: `Suno ready: ${sunoAccts.length} accounts · 4-stem WAVs`,
+    },
+    {
+      title: "Voice Synthesis (TTS Pool)",
+      stageStatus: ((data.elevenlabs || {}).total_remaining_chars || 0) > 5000 ? "ready" : "degraded",
+      badge: voiceSel,
+      selectHtml: `<select class="router-select" onchange="switchAccount('voice_slot', this.value)">${voiceOpts}</select>`,
+      btnHtml: `<button class="btn btn-secondary btn-xs" onclick="document.getElementById('el-modal')?.showModal()">+ Key</button>`,
+      note: `Primary resets ${(elAccounts[0] || {}).reset_ist || "—"}`,
+    },
+    {
+      title: "GPU Render Compute (Colab)",
+      stageStatus: (colab.compute_units_balance || 0) > 5 ? "ready" : "degraded",
+      badge: `${colab.compute_units_balance ?? "—"} CU`,
+      selectHtml: `<span class="weekly-main" style="flex:1;">${colab.primary_account || "shishyan@gmail.com"}</span>`,
+      btnHtml: stopGpuBtns || `<span class="pill pill-sm pill-ok">${colab.active_assignments || 0} active</span>`,
+      note: `Burn: ${colab.usage_rate_per_hr || 0}/hr · ~${colab.est_hours_remaining ?? "—"}h left`,
+    },
+    {
+      title: "Channel Publishing (OAuth Pool)",
+      stageStatus: projects.some((p) => !p.is_exhausted) ? "ready" : "blocked",
+      badge: ytSel ? ytSel.slice(-6) : "none",
+      selectHtml: `<select class="router-select" onchange="switchAccount('youtube_project', this.value)">${ytOpts}</select>`,
+      btnHtml: ytSel ? `<button class="btn btn-secondary btn-xs" onclick="triggerFix('youtube_token','${ytSel}','quota_rotator.py --authorize --project ${ytSel}')">🔑 OAuth</button>` : "",
+      note: `${projects.filter((p) => !p.is_exhausted).length}/${projects.length} quota projects ready`,
+    },
+  ];
+
+  setHtml(
+    "agent-router-grid",
+    cards
+      .map(
+        (c) => `
+      <div class="router-card stage-${c.stageStatus}">
+        <div class="card-top">
+          <span class="card-title" style="font-size:0.84rem;">${c.title}</span>
+          <span class="pill pill-sm ${pillClass(c.stageStatus === "ready" ? "ok" : c.stageStatus === "blocked" ? "error" : "partial")}">${c.badge}</span>
+        </div>
+        <div class="router-controls">${c.selectHtml}${c.btnHtml}</div>
+        <div class="weekly-sub">${c.note}</div>
+      </div>`
+      )
+      .join("")
+  );
+}
+
 function renderAgyTimerCell(accountName, plan) {
   const meta = GEMINI_PLAN_META[plan] || GEMINI_PLAN_META.Free;
   const timers = getAgyTimers();
@@ -457,22 +608,35 @@ function renderAllKPIs(data, elAccounts) {
     { label: "7. YouTube Network", icon: ICONS.yt, theme: "theme-red", value: `${fmtNum(totalSubs)} subs`, meta: `${fmtNum(totalViews)} total views` },
   ]);
 
-  // Gemini Usage KPIs
+  // Broader AI Accounts & Models KPIs
   const totalWeeklyBudget = wsGemAccts.reduce((s, a) => s + Number(a.weekly.weekly_credit_budget || 0), 0);
   const totalImg7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_images_7d || 0), 0);
   const totalVid7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_videos_7d || 0), 0);
   const totalOps7d = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_ops_7d || 0), 0);
+  const totalOps24h = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_ops_24h || 0), 0);
   const totalOps5h = wsGemAccts.reduce((s, a) => s + Number(a.weekly.gflow_ops_5h || 0), 0);
   const veoUsedTotal = wsGemAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_used || 0), 0);
   const veoLimitTotal = wsGemAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_limit || 0), 0);
+  const veoExhaustedCount = wsGemAccts.filter((a) => a.weekly.veo_status === "limit_reached").length;
   const wkResetMs = gem.weekly_reset_epoch_ms || (wsGemAccts[0]?.weekly?.weekly_reset_epoch_ms);
   const wkResetIst = gem.weekly_reset_ist || (wsGemAccts[0]?.weekly?.weekly_reset_ist) || "Mon 00:00 IST";
 
   renderKpiStrip("kpi-gemini", [
-    { label: "Total Gemini Credits Left", icon: ICONS.sparkle, theme: "theme-violet", value: fmtNum(totalGemCredits), meta: `of ${fmtNum(totalGemQuota)}/mo · ${fmtNum(totalWeeklyBudget)}/wk budget` },
-    { label: "7-Day Rolling Activity", icon: ICONS.flow, theme: "theme-teal", value: `${fmtNum(totalImg7d)} img · ${fmtNum(totalVid7d)} vid`, meta: `${fmtNum(totalOps5h)} ops in 5h · ${fmtNum(totalOps7d)} ops/7d` },
-    { label: "Weekly Veo / Gemini Limit", icon: ICONS.cpu, theme: "theme-amber", value: `${veoUsedTotal} / ${veoLimitTotal} clips`, meta: `Resets in ${formatCountdown(wkResetMs)} (${wkResetIst})` },
-    { label: "Gemini API & Accounts", icon: ICONS.cloud, theme: "theme-green", value: `${linkedGemAccts} / ${wsGemAccts.length} synced`, meta: `API ${String(gem.status || "unknown").toUpperCase()} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
+    { label: "Total AI Credits Left", icon: ICONS.sparkle, theme: "theme-violet", value: fmtNum(totalGemCredits), meta: `of ${fmtNum(totalGemQuota)} monthly quota across ${wsGemAccts.length} accounts` },
+    { label: "Workspace Plans", icon: ICONS.sparkle, theme: "theme-teal", value: `${ultraCount}U · ${proCount}P · ${freeCount}F`, meta: `Ultra (25K) · Pro (1K) · Free (100)` },
+    { label: "Weekly Veo Summary", icon: ICONS.flow, theme: "theme-amber", value: `${veoUsedTotal} / ${veoLimitTotal} clips`, meta: `${fmtNum(totalImg7d)} img · ${fmtNum(totalVid7d)} vid (7d) · Resets ${wkResetIst}` },
+    { label: "Gemini API Health", icon: ICONS.cpu, theme: "theme-green", value: String(gem.status || "unknown").toUpperCase(), meta: `Key ${gem.key_tail || "—"} · ${gem.latency_ms != null ? `${gem.latency_ms} ms` : `HTTP ${gem.http_status || "—"}`}` },
+  ]);
+
+  const sunoAccts = fm.suno_accounts || [];
+  const healthyStackCount = linkedGemAccts + elAccounts.filter((a) => a.status === "ok").length + sunoAccts.length + availProjects;
+  const totalStackCount = wsGemAccts.length + elAccounts.length + sunoAccts.length + projects.length;
+  renderKpiStrip("kpi-weekly-limits", [
+    { label: "Weekly Window Reset", icon: ICONS.sparkle, theme: "theme-violet", value: formatCountdown(wkResetMs), meta: `Next reset: ${wkResetIst}` },
+    { label: "Weekly AI Credit Budget", icon: ICONS.cloud, theme: "theme-teal", value: `${fmtNum(totalWeeklyBudget)} / wk`, meta: `${fmtNum(totalGemCredits)} Flow credits currently left` },
+    { label: "Web Video Weekly Cap", icon: ICONS.flow, theme: "theme-rose", value: `${veoUsedTotal} / ${veoLimitTotal} clips`, meta: `${veoExhaustedCount} at weekly cap · ${wsGemAccts.length - veoExhaustedCount} under cap` },
+    { label: "Rolling 7d / 5h Activity", icon: ICONS.cpu, theme: "theme-amber", value: `${fmtNum(totalImg7d)} img · ${fmtNum(totalVid7d)} vid`, meta: `${fmtNum(totalOps5h)} ops/5h · ${fmtNum(totalOps24h)}/24h · ${fmtNum(totalOps7d)}/7d` },
+    { label: "All Workflow Accounts", icon: ICONS.mic, theme: "theme-green", value: `${healthyStackCount} / ${totalStackCount} ready`, meta: `${wsGemAccts.length} AI · ${elAccounts.length} Voice · ${sunoAccts.length} Music · ${projects.length} GCP` },
   ]);
 
   // Google AI & Cloud KPIs
@@ -491,7 +655,6 @@ function renderAllKPIs(data, elAccounts) {
   ]);
 
   // Suno KPIs (separate tab)
-  const sunoAccts = fm.suno_accounts || [];
   renderKpiStrip("kpi-suno", [
     { label: "Suno Accounts", icon: ICONS.music, theme: "theme-amber", value: `${sunoAccts.length} tracked`, meta: sunoAccts.map((s) => s.handle).join(" · ") },
     { label: "Suno Cached Tracks", icon: ICONS.music, theme: "theme-violet", value: `${fmtNum((fm.suno_catalog || {}).metadata_cached)} tracks`, meta: `${fmtNum((fm.suno_catalog || {}).lyrics_cached)} lyrics files cached` },
@@ -698,6 +861,7 @@ function renderGoogleAI(data) {
           <div class="card-top"><span class="card-title">GPU ${s.hardware} (${s.shape})</span><span class="pill pill-green">${s.variant}</span></div>
           <div class="kv"><span>Session Alias</span><strong><code>${s.alias}</code></strong></div>
           <div class="kv"><span>Endpoint</span><strong><code>${s.endpoint}</code></strong></div>
+          <div class="action-group" style="margin-top:4px;"><button class="btn btn-fix" onclick="triggerFix('colab_stop','${s.endpoint || s.alias}','colab stop -s ${s.endpoint || s.alias}')">⏹ Stop GPU</button></div>
         </div>`
         )
         .join("")
@@ -826,23 +990,22 @@ function renderGemini(data) {
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: "bottom" } } },
   });
 
-  // Chart 2: 7-Day Weekly Activity by Account
-  setText("gemini-usage-chart-title", "7-Day Weekly Activity by Account");
-  setText("gemini-usage-chart-sub", "Live rolling 7-day images, Flow videos & Gemini Web Veo clips across all 7 accounts");
+  // Chart 2: Broader Workspace Plan Breakdown (Ultra / Pro / Free)
+  setText("gemini-usage-chart-title", "Workspace Plan Breakdown");
+  setText("gemini-usage-chart-sub", "Ultra (25,000/mo) · Pro (1,000/mo) · Free (100/mo)");
+  const ultraCnt = wsAccts.filter((a) => a.plan === "Ultra").length;
+  const proCnt = wsAccts.filter((a) => a.plan === "Pro").length;
+  const freeCnt = wsAccts.filter((a) => a.plan === "Free").length;
   upsertChart("chart-gemini-usage", {
-    type: "bar",
+    type: "doughnut",
     data: {
-      labels: wsAccts.map((a) => a.name),
-      datasets: [
-        { label: "7d Images (gflow)", data: wsAccts.map((a) => a.weekly.gflow_images_7d || 0), backgroundColor: TEAL },
-        { label: "7d Flow Videos", data: wsAccts.map((a) => a.weekly.gflow_videos_7d || 0), backgroundColor: VIOLET },
-        { label: "Veo Weekly Used", data: wsAccts.map((a) => a.weekly.veo_weekly_used || 0), backgroundColor: RED },
-      ],
+      labels: [`Ultra (${ultraCnt})`, `Pro (${proCnt})`, `Free (${freeCnt})`],
+      datasets: [{ data: [ultraCnt, proCnt, freeCnt], backgroundColor: [VIOLET, TEAL, GREEN], borderWidth: 0 }],
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
   });
 
-  // Table: All Workspace Google Accounts — Gemini Credits & Weekly Limits
+  // Table: Broader AI Accounts Overview (concise weekly snapshot + link to AI Weekly Limits tab)
   const acctTbody = document.querySelector("#gemini-accounts-table tbody");
   if (acctTbody) {
     acctTbody.innerHTML = filteredAccts
@@ -850,70 +1013,33 @@ function renderGemini(data) {
         const pct = a.used_pct != null ? Math.min(100, a.used_pct) : 0;
         const barCls = pct >= 95 ? "bad" : pct >= 80 ? "warn" : "";
         const w = a.weekly;
-        const veoPct = Math.min(100, w.veo_weekly_pct || 0);
-        const veoCls = veoPct >= 95 || w.veo_status === "limit_reached" ? "bad" : veoPct >= 75 ? "warn" : "";
-        const veoStatusLabel =
-          w.veo_status === "limit_reached"
-            ? "Weekly Limit Hit"
-            : w.veo_status === "tool_unavailable"
-            ? "Tool Off"
-            : w.veo_status === "signed_out"
-            ? "Signed Out"
-            : w.veo_status === "ready"
-            ? "Ready"
-            : "Idle";
-        const veoPillCls =
-          w.veo_status === "limit_reached" || w.veo_status === "signed_out"
-            ? "pill-bad"
-            : w.veo_status === "tool_unavailable"
-            ? "pill-violet"
-            : w.veo_status === "ready"
-            ? "pill-ok"
-            : "pill-teal";
         const planSelect = `<select class="btn btn-sm btn-secondary" style="padding:2px 6px;" onchange="setGeminiPlanOverride('${a.name}', this.value)">
           <option value="Ultra" ${a.plan === "Ultra" ? "selected" : ""}>Ultra (₹6,500 · 25K)</option>
           <option value="Pro" ${a.plan === "Pro" ? "selected" : ""}>Pro (1K)</option>
           <option value="Free" ${a.plan === "Free" ? "selected" : ""}>Free (100)</option>
         </select>`;
+        const veoBadgeCls = w.veo_status === "limit_reached" || w.veo_status === "signed_out" ? "pill-bad" : w.veo_status === "tool_unavailable" ? "pill-violet" : "pill-ok";
         return `
         <tr>
           <td><span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span></td>
           <td>${a.email}</td>
           <td>${planSelect}</td>
           <td><strong>${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</strong></td>
+          <td>${fmtNum(a.monthly_credits)} / mo</td>
           <td>
             <div class="weekly-cell">
-              <span class="weekly-main">${fmtNum(w.weekly_credit_budget)} / wk</span>
-              <span class="weekly-sub">${fmtNum(w.gflow_images_7d)} img · ${fmtNum(w.gflow_videos_7d)} vid · ${fmtNum(w.gflow_ops_7d)} ops</span>
-              <span class="weekly-sub">
-                ${w.gflow_ops_5h > 0 ? `<span class="pill pill-sm pill-teal">${w.gflow_ops_5h} in 5h</span>` : ""}
-                ${w.agy_weekly_pct_left != null ? `<span class="pill pill-sm pill-violet">AGY ${w.agy_weekly_pct_left}% left</span>` : ""}
-              </span>
-            </div>
-          </td>
-          <td>
-            <div class="weekly-cell">
-              <div class="progress" style="margin:0;"><div class="progress-bar ${veoCls}" style="width:${veoPct}%"></div></div>
-              <div class="weekly-sub">
-                <strong>${w.veo_weekly_used} / ${w.veo_weekly_limit}</strong>
-                <span class="pill pill-sm ${veoPillCls}">${veoStatusLabel}</span>
-                <button class="btn btn-secondary btn-xs" title="Calibrate Weekly & 5h Limits" onclick="openWeeklyModal('${a.name}')">✎</button>
-              </div>
-            </div>
-          </td>
-          <td>
-            <div class="weekly-cell">
-              <span class="weekly-main">Wk: <span data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></span>
-              <span class="weekly-sub">${w.weekly_reset_ist}</span>
-              <div style="margin-top:2px;">${renderAgyTimerCell(a.name, a.plan)}</div>
+              <span class="weekly-sub"><span class="pill pill-sm ${veoBadgeCls}">Veo ${w.veo_weekly_used}/${w.veo_weekly_limit}</span> ${fmtNum(w.gflow_images_7d)} img · ${fmtNum(w.gflow_videos_7d)} vid</span>
+              <span class="weekly-sub"><button class="link-btn" onclick="switchTab('weekly-limits')">Weekly Details →</button></span>
             </div>
           </td>
           <td style="min-width:110px;">
-            ${a.used_pct != null ? `<div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${pct}%"></div></div><span class="muted">${a.used_pct}% / mo</span>` : `<span class="muted">Not synced</span>`}
+            ${a.used_pct != null ? `<div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${pct}%"></div></div><span class="muted">${a.used_pct}% used</span>` : `<span class="muted">Not synced</span>`}
           </td>
           <td>
-            <span class="pill ${pillClass(a.authenticated ? "ok" : a.status)}">${a.authenticated ? "synced" : a.status}</span>
-            ${!a.authenticated ? `<button class="btn btn-fix" onclick="triggerFix('gflow','${a.name}','gflow auth login --browser chrome --profile ${a.name}')">⚡ Link</button>` : `<a href="https://one.google.com/ai" target="_blank" rel="noopener" style="margin-left:6px;">Plan ↗</a>`}
+            <div class="action-group">
+              <span class="pill ${pillClass(a.authenticated ? "ok" : a.status)}">${a.authenticated ? "synced" : a.status}</span>
+              ${a.authenticated ? `<button class="btn btn-secondary btn-xs" onclick="switchAccount('visual_cli','${a.name}')">✓ Use CLI</button>` : `<button class="btn btn-fix" onclick="triggerFix('gflow','${a.name}','gflow auth login --browser chrome --profile ${a.name}')">⚡ Auth</button>`}
+            </div>
           </td>
         </tr>`;
       })
@@ -988,7 +1114,12 @@ function renderGflow(data) {
         <td><span class="acct-cell">${acctBadge(p.profile)}<strong>${p.profile}</strong> ${p.is_default ? '<span class="pill pill-teal">default</span>' : ""}</span></td>
         <td>${p.email || "—"}</td>
         <td><span class="pill ${pillClass(p.authenticated ? "ok" : p.status)}">${p.authenticated ? "ok" : p.error_type || p.status}</span></td>
-        <td><strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong></td>
+        <td>
+          <div class="action-group">
+            <strong>${p.authenticated ? fmtNum(p.credits) : "—"}</strong>
+            ${p.authenticated && !p.is_default ? `<button class="btn btn-secondary btn-xs" onclick="switchAccount('visual_cli','${p.profile}')">✓ Set Default</button>` : ""}
+          </div>
+        </td>
         <td class="muted">${p.authenticated ? (p.sku ? `SKU: ${p.sku}` : "Ready") : `<button class="btn btn-fix" onclick="triggerFix('gflow','${p.profile}','gflow auth open --profile ${p.profile}')">⚡ Fix Auth</button> <span>${p.error || ""}</span>`}</td>
       </tr>`
     )
@@ -1117,6 +1248,245 @@ function renderYouTube(data) {
     .join("");
 }
 
+function renderWeeklyLimits(data, elAccounts) {
+  const g = data.google || {};
+  const gem = g.gemini_api || {};
+  const ar = data.agent_routing || {};
+  const wsAccts = getWorkspaceGeminiAccounts(data);
+  const filteredWs = wsAccts.filter((a) => matchesQuery(`${a.name} ${a.email} ${a.role} ${a.plan} ${a.weekly.veo_status}`));
+  const wsSum = gem.weekly_summary || {};
+
+  const totImg = wsAccts.reduce((s, a) => s + Number(a.weekly.gflow_images_7d || 0), 0);
+  const totVid = wsAccts.reduce((s, a) => s + Number(a.weekly.gflow_videos_7d || 0), 0);
+  const veoUsed = wsAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_used || 0), 0);
+  const veoLim = wsAccts.reduce((s, a) => s + Number(a.weekly.veo_weekly_limit || 0), 0);
+  setText("weekly-google-pill", `Week ${wsSum.week_id || "Current"} · ${fmtNum(totImg)} img + ${fmtNum(totVid)} vid (7d) · Veo ${veoUsed}/${veoLim}`);
+
+  const wGoogleTbody = document.querySelector("#weekly-google-table tbody");
+  if (wGoogleTbody) {
+    wGoogleTbody.innerHTML = filteredWs
+      .map((a) => {
+        const w = a.weekly;
+        const veoPct = Math.min(100, w.veo_weekly_pct || 0);
+        const veoCls = veoPct >= 95 || w.veo_status === "limit_reached" ? "bad" : veoPct >= 75 ? "warn" : "";
+        const veoLabel =
+          w.veo_status === "limit_reached"
+            ? "Weekly Limit Hit"
+            : w.veo_status === "tool_unavailable"
+            ? "Tool Off"
+            : w.veo_status === "signed_out"
+            ? "Signed Out"
+            : w.veo_status === "ready"
+            ? "Ready"
+            : "Idle";
+        const veoPillCls =
+          w.veo_status === "limit_reached" || w.veo_status === "signed_out"
+            ? "pill-bad"
+            : w.veo_status === "tool_unavailable"
+            ? "pill-violet"
+            : w.veo_status === "ready"
+            ? "pill-ok"
+            : "pill-teal";
+
+        const roleFlags = [];
+        if (ar.visual_cli_profile === a.name) roleFlags.push('<span class="pill pill-sm pill-ok">★ Active CLI</span>');
+        if (ar.web_video_primary === a.name) roleFlags.push('<span class="pill pill-sm pill-violet">★ Video #1</span>');
+        if (ar.flowmusic_account === a.name) roleFlags.push('<span class="pill pill-sm pill-teal">★ Studio</span>');
+
+        const modelEntries = Object.entries(w.models_7d || {}).sort((x, y) => y[1] - x[1]);
+        const modelsHtml = modelEntries.length
+          ? `<div class="model-tags">${modelEntries.map(([m, c]) => `<span class="model-tag">${m}: ${c}</span>`).join("")}</div>`
+          : `<span class="muted">No 7d runs</span>`;
+
+        return `
+        <tr>
+          <td>
+            <div class="weekly-cell">
+              <span class="acct-cell">${acctBadge(a.name)}<strong>${a.name}</strong></span>
+              <span class="weekly-sub">${a.email}</span>
+              <span class="weekly-sub">${a.role || ""}${roleFlags.length ? " " + roleFlags.join(" ") : ""}</span>
+            </div>
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <span><span class="pill pill-sm ${a.plan_badge}">${a.plan_label}</span></span>
+              <span class="weekly-main">Flow left: ${a.remaining_credits != null ? fmtNum(a.remaining_credits) : "—"}</span>
+              <span class="weekly-sub">Pace budget: ${fmtNum(w.weekly_credit_budget)} / wk (${fmtNum(a.monthly_credits)}/mo)</span>
+            </div>
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <div class="progress" style="margin:0;"><div class="progress-bar ${veoCls}" style="width:${veoPct}%"></div></div>
+              <span class="weekly-main">${w.veo_weekly_used} / ${w.veo_weekly_limit} used (${w.veo_weekly_remaining} left)</span>
+              <span class="weekly-sub"><span class="pill pill-sm ${veoPillCls}">${veoLabel}</span></span>
+            </div>
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <span class="weekly-main">${a.antigravity_reset}</span>
+              <span class="weekly-sub">
+                ${w.agy_weekly_pct_left != null ? `<span class="pill pill-sm pill-violet">Wk: ${w.agy_weekly_pct_left}% left</span>` : `<span class="muted">Auto-tracked</span>`}
+                ${w.agy_5h_pct_left != null ? `<span class="pill pill-sm pill-teal">5h: ${w.agy_5h_pct_left}% left</span>` : ""}
+              </span>
+              <div>${renderAgyTimerCell(a.name, a.plan)}</div>
+            </div>
+          </td>
+          <td>
+            <div class="weekly-cell">
+              <span class="weekly-main">5h: ${w.gflow_ops_5h} · 24h: ${w.gflow_ops_24h || 0} · 7d: ${w.gflow_ops_7d}</span>
+              <span class="weekly-sub">✓ ${w.gflow_succeeded_7d || 0} ok · ✕ ${w.gflow_failed_7d || 0} fail</span>
+              <span class="weekly-sub">Last: ${w.last_active_ist || "—"}</span>
+            </div>
+          </td>
+          <td>${modelsHtml}</td>
+          <td>
+            <div class="weekly-cell">
+              <span class="weekly-main"><span data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></span>
+              <span class="weekly-sub">${w.weekly_reset_ist}</span>
+              <div class="action-group" style="margin-top:2px;">
+                <button class="btn btn-secondary btn-xs" title="Set as Active Visual CLI" onclick="switchAccount('visual_cli','${a.name}')">✓ CLI</button>
+                <button class="btn btn-secondary btn-xs" title="Promote to #1 Web Video" onclick="switchAccount('web_video','${a.name}')">★ Vid</button>
+                <button class="btn btn-secondary btn-xs" title="Auth Gemini Web in Chrome" onclick="triggerFix('gemini_web','${a.name}','google-chrome gemini.google.com')">🔑 Web</button>
+                <button class="btn btn-secondary btn-xs" title="Calibrate Weekly & 5h Limits" onclick="openWeeklyModal('${a.name}')">✎</button>
+              </div>
+            </div>
+          </td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  // Panel 2: All Other Workflow Accounts (Voice, GPU Compute, Music, Channel Publishing)
+  const colab = g.google_colab || {};
+  const sunoAccts = (data.flow_music || {}).suno_accounts || [];
+  const projects = g.cloud_projects || [];
+  const stackRows = [];
+
+  elAccounts.forEach((el, idx) => {
+    const slotName = idx === 0 ? "primary" : "secondary";
+    const wkPace = Math.round((Number(el.limit_chars || 0)) / 4.33);
+    const pct = Number(el.used_pct || 0);
+    stackRows.push({
+      stage: "Voice Synthesis",
+      account: el.label,
+      tier: `${el.tier || "Creator"} · ${el.key_tail || ""}`,
+      balance: `${fmtNum(el.remaining_chars)} chars`,
+      weeklyPace: `~${fmtNum(wkPace)} chars / wk`,
+      pct,
+      usageLabel: `${fmtNum(el.used_chars)} / ${fmtNum(el.limit_chars)} (${pct}%)`,
+      reset: el.reset_ist || "Monthly",
+      status: el.status || "ok",
+      actionHtml: `<button class="btn btn-secondary btn-xs" onclick="switchAccount('voice_slot','${slotName}')">${ar.voice_slot === slotName ? "★ Active" : "✓ Use Slot"}</button>`,
+    });
+  });
+
+  stackRows.push({
+    stage: "GPU Compute",
+    account: colab.primary_account || "shishyan@gmail.com",
+    tier: "Colab Pro / L4 GPU",
+    balance: `${colab.compute_units_balance ?? "—"} CU`,
+    weeklyPace: `${colab.usage_rate_per_hr || 0} CU/hr (~${colab.est_hours_remaining ?? "—"}h left)`,
+    pct: colab.active_assignments ? 50 : 10,
+    usageLabel: `${colab.active_assignments || 0} active GPU sessions`,
+    reset: "Pay-as-you-go CU",
+    status: colab.status || "idle",
+    actionHtml: (colab.active_sessions || []).length
+      ? (colab.active_sessions || []).map((s) => `<button class="btn btn-fix" onclick="triggerFix('colab_stop','${s.endpoint || s.alias}','colab stop -s ${s.endpoint || s.alias}')">⏹ Stop ${s.hardware}</button>`).join(" ")
+      : `<span class="muted">Idle</span>`,
+  });
+
+  sunoAccts.forEach((s) => {
+    stackRows.push({
+      stage: "Music Studio",
+      account: `${s.handle} (${s.email})`,
+      tier: s.plan || "Creator",
+      balance: s.credits_left != null ? `${fmtNum(s.credits_left)} cr` : s.note || "Active",
+      weeklyPace: "Rolling monthly / catalog",
+      pct: 0,
+      usageLabel: `${fmtNum(((data.flow_music || {}).suno_catalog || {}).metadata_cached)} tracks cached`,
+      reset: "Monthly cycle",
+      status: s.status || "ok",
+      actionHtml: `<span class="muted">4-stem WAV ready</span>`,
+    });
+  });
+
+  projects.forEach((p) => {
+    const usedPct = p.is_exhausted ? 100 : 0;
+    stackRows.push({
+      stage: "Channel Publishing",
+      account: p.project_id,
+      tier: p.client_type || "YouTube Data API v3",
+      balance: p.is_exhausted ? "0 units today" : "10,000 units/day",
+      weeklyPace: "70,000 units / wk (10k/day)",
+      pct: usedPct,
+      usageLabel: p.is_exhausted ? "100% Daily Exhausted" : "0% Exhausted · Ready",
+      reset: p.next_reset_ist || "12:30 IST",
+      status: p.status || "available",
+      actionHtml: `<div class="action-group"><button class="btn btn-secondary btn-xs" onclick="switchAccount('youtube_project','${p.project_id}')">${ar.youtube_gcp_project === p.project_id ? "★ Active" : "✓ Use"}</button><button class="btn btn-secondary btn-xs" onclick="triggerFix('youtube_token','${p.project_id}','quota_rotator.py --authorize --project ${p.project_id}')">🔑 OAuth</button></div>`,
+    });
+  });
+
+  const filteredStack = stackRows.filter((r) => matchesQuery(`${r.stage} ${r.account} ${r.tier} ${r.status}`));
+  setText("weekly-stack-pill", `${filteredStack.length} workflow accounts tracked`);
+  const stackTbody = document.querySelector("#weekly-all-accounts-table tbody");
+  if (stackTbody) {
+    stackTbody.innerHTML = filteredStack
+      .map((r) => {
+        const barCls = r.pct >= 95 ? "bad" : r.pct >= 75 ? "warn" : "";
+        return `
+        <tr>
+          <td><span class="pill pill-sm pill-teal">${r.stage}</span></td>
+          <td><strong>${r.account}</strong></td>
+          <td class="muted">${r.tier}</td>
+          <td><strong>${r.balance}</strong></td>
+          <td>${r.weeklyPace}</td>
+          <td style="min-width:130px;">
+            <div class="progress" style="margin:0 0 4px;"><div class="progress-bar ${barCls}" style="width:${Math.min(100, r.pct)}%"></div></div>
+            <span class="weekly-sub">${r.usageLabel}</span>
+          </td>
+          <td>${r.reset}</td>
+          <td><div class="action-group"><span class="pill pill-sm ${pillClass(r.status)}">${r.status}</span>${r.actionHtml}</div></td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  // Weekly Tab Charts
+  const daily7d = wsSum.daily_7d || [];
+  upsertChart("chart-weekly-daily", {
+    type: "bar",
+    data: {
+      labels: daily7d.map((d) => d.date.slice(5)),
+      datasets: [
+        { label: "Images", data: daily7d.map((d) => d.images), backgroundColor: TEAL },
+        { label: "Videos", data: daily7d.map((d) => d.videos), backgroundColor: VIOLET },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: "bottom" } } },
+  });
+
+  upsertChart("chart-weekly-accounts", {
+    type: "bar",
+    data: {
+      labels: wsAccts.map((a) => a.name),
+      datasets: [
+        { label: "Veo Weekly % Used", data: wsAccts.map((a) => a.weekly.veo_weekly_pct || 0), backgroundColor: RED, yAxisID: "y" },
+        { label: "Monthly Credits % Used", data: wsAccts.map((a) => a.used_pct || 0), backgroundColor: VIOLET, yAxisID: "y" },
+        { label: "7d Generations (img+vid)", data: wsAccts.map((a) => (a.weekly.gflow_images_7d || 0) + (a.weekly.gflow_videos_7d || 0)), backgroundColor: TEAL, yAxisID: "y1" },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { type: "linear", position: "left", min: 0, max: 100, title: { display: true, text: "% Used" } },
+        y1: { type: "linear", position: "right", min: 0, grid: { drawOnChartArea: false }, title: { display: true, text: "7d Assets" } },
+      },
+      plugins: { legend: { position: "bottom" } },
+    },
+  });
+}
+
 function applyTabVisibility() {
   document.querySelectorAll(".tab-panel[data-tab-panel]").forEach((panel) => {
     panel.classList.toggle("hidden", panel.dataset.tabPanel !== currentTab);
@@ -1175,9 +1545,11 @@ async function renderAll(data) {
   }
 
   renderAllKPIs(data, elAccounts);
+  renderAgentRouter(data, elAccounts);
   renderCharts(data, elAccounts);
   renderReadinessAlerts(data);
   renderGemini(data);
+  renderWeeklyLimits(data, elAccounts);
   renderGoogleAI(data);
   renderGflow(data);
   renderFlowMusic(data);
@@ -1209,7 +1581,7 @@ function scheduleNextPoll() {
 async function fetchLatestStatus({ manual = false } = {}) {
   try {
     const ac = new AbortController();
-    const tid = setTimeout(() => ac.abort(), 3500);
+    const tid = setTimeout(() => ac.abort(), manual ? 110000 : 3500);
     const url = manual ? `${LOCAL_BRIDGE_URL}?force=1&probe_youtube=1` : `${LOCAL_BRIDGE_URL}?t=${Date.now()}`;
     const res = await fetch(url, { cache: "no-store", signal: ac.signal });
     clearTimeout(tid);

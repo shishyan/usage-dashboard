@@ -481,6 +481,26 @@ def infer_gemini_plan(account_name: str, profile: dict[str, Any] | None) -> dict
     return {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0}
 
 
+CHROME_PROFILE_MAP: dict[str, str] = {
+    "nagaraj957": "Default",
+    "shishyan": "Profile 2",
+    "sashanaga": "Profile 3",
+    "influenzian": "Profile 4",
+    "karmicgenie": "Profile 5",
+    "lotusnaga": "Profile 6",
+    "gurukuladesam": "Profile 7",
+}
+
+MODEL_LABELS: dict[str, str] = {
+    "BELUGA_THINKING_MED": "Nano3",
+    "BELUGA": "Nano3",
+    "GEM_PIX_2": "Nano-Pro",
+    "NARWHAL": "Nano2",
+    "veo_3_1_lite": "Veo-3.1-Lite",
+    "omni_1_2_flash": "Omni-1.2-Flash",
+}
+
+
 def _fmt_utc_to_ist(ts_str: str | None) -> str | None:
     if not ts_str:
         return None
@@ -506,8 +526,12 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
     iso_yr, iso_wk, _ = now_ist.isocalendar()
     current_week_id = f"{iso_yr}-W{iso_wk:02d}"
 
-    # Source A: Live gflow.db 7d / 24h / 5h stats
+    # Source A: Live gflow.db 7d / 24h / 5h stats + models_7d + daily_7d
     gflow_stats: dict[str, dict[str, Any]] = {}
+    daily_map: dict[str, dict[str, int]] = {
+        (now_ist.date() - dt.timedelta(days=offset)).isoformat(): {"images": 0, "videos": 0}
+        for offset in range(6, -1, -1)
+    }
     gflow_db = Path.home() / ".local" / "share" / "gflow-cli" / "gflow.db"
     if gflow_db.exists():
         try:
@@ -521,7 +545,7 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
                 """
             ).fetchall():
                 key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
-                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "last_ts": None})
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "succeeded_7d": 0, "failed_7d": 0, "models_7d": {}, "last_ts": None})
                 if str(kind).lower() == "image":
                     st["images_7d"] += int(cnt or 0)
                 elif str(kind).lower() == "video":
@@ -529,12 +553,14 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
                 if max_ts and (not st["last_ts"] or str(max_ts) > st["last_ts"]):
                     st["last_ts"] = str(max_ts)
 
-            for prof, o5, o24, o7, max_op_ts in con.execute(
+            for prof, o5, o24, o7, s7, f7, max_op_ts in con.execute(
                 """
                 SELECT profile_name,
                        SUM(CASE WHEN started_at >= datetime('now', '-5 hours') THEN 1 ELSE 0 END),
                        SUM(CASE WHEN started_at >= datetime('now', '-24 hours') THEN 1 ELSE 0 END),
                        COUNT(*),
+                       SUM(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END),
+                       SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END),
                        MAX(started_at)
                 FROM operations
                 WHERE started_at >= datetime('now', '-7 days')
@@ -542,15 +568,70 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
                 """
             ).fetchall():
                 key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
-                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "last_ts": None})
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "succeeded_7d": 0, "failed_7d": 0, "models_7d": {}, "last_ts": None})
                 st["ops_5h"] += int(o5 or 0)
                 st["ops_24h"] += int(o24 or 0)
                 st["ops_7d"] += int(o7 or 0)
+                st["succeeded_7d"] += int(s7 or 0)
+                st["failed_7d"] += int(f7 or 0)
                 if max_op_ts and (not st["last_ts"] or str(max_op_ts) > st["last_ts"]):
                     st["last_ts"] = str(max_op_ts)
+
+            # Image models from succeeded operations
+            for prof, mdl, cnt in con.execute(
+                """
+                SELECT profile_name, COALESCE(model, 'unknown'), COUNT(*)
+                FROM operations
+                WHERE command LIKE 'image%' AND command != 'image upload' AND status = 'succeeded'
+                  AND started_at >= datetime('now', '-7 days')
+                GROUP BY profile_name, model
+                """
+            ).fetchall():
+                key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "succeeded_7d": 0, "failed_7d": 0, "models_7d": {}, "last_ts": None})
+                label = MODEL_LABELS.get(str(mdl), str(mdl))
+                st["models_7d"][label] = st["models_7d"].get(label, 0) + int(cnt or 0)
+
+            # Video models from assets
+            for prof, mdl, cnt in con.execute(
+                """
+                SELECT profile_name, COALESCE(model, 'unknown'), COUNT(*)
+                FROM assets
+                WHERE kind = 'video' AND created_at >= datetime('now', '-7 days')
+                GROUP BY profile_name, model
+                """
+            ).fetchall():
+                key = "nagaraj957" if str(prof).lower() == "nagaraj97" else str(prof).lower()
+                st = gflow_stats.setdefault(key, {"images_7d": 0, "videos_7d": 0, "ops_5h": 0, "ops_24h": 0, "ops_7d": 0, "succeeded_7d": 0, "failed_7d": 0, "models_7d": {}, "last_ts": None})
+                label = MODEL_LABELS.get(str(mdl), str(mdl))
+                st["models_7d"][label] = st["models_7d"].get(label, 0) + int(cnt or 0)
+
+            # 7-day daily generation volume (bucketed in IST date)
+            for created_str, kind in con.execute(
+                """
+                SELECT created_at, kind
+                FROM assets
+                WHERE created_at >= datetime('now', '-7 days')
+                """
+            ).fetchall():
+                try:
+                    clean = str(created_str).replace("Z", "+00:00")
+                    parsed = dt.datetime.fromisoformat(clean)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+                    day_key = parsed.astimezone(IST).date().isoformat()
+                    if day_key in daily_map:
+                        if str(kind).lower() == "image":
+                            daily_map[day_key]["images"] += 1
+                        elif str(kind).lower() == "video":
+                            daily_map[day_key]["videos"] += 1
+                except Exception:
+                    pass
             con.close()
         except Exception:
             pass
+
+    daily_7d = [{"date": d, "images": daily_map[d]["images"], "videos": daily_map[d]["videos"]} for d in sorted(daily_map.keys())]
 
     # Source B: Gemini Web Veo weekly usage ledger + scratch logs + batch_status.json + user overrides
     email_to_name = {a["email"].lower(): a["name"].lower() for a in KNOWN_GOOGLE_ACCOUNTS}
@@ -657,6 +738,7 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
         "weekly_reset_ist": weekly_reset_ist,
         "weekly_reset_epoch_ms": weekly_reset_epoch_ms,
         "gflow_stats": gflow_stats,
+        "daily_7d": daily_7d,
         "veo_ledger": acct_ledger,
         "agy_usage": agy_usage_map,
     }
@@ -854,6 +936,7 @@ def collect_gemini_usage(
     tot_img_7d = 0
     tot_vid_7d = 0
     tot_ops_7d = 0
+    tot_ops_24h = 0
     tot_ops_5h = 0
     tot_veo_used = 0
     tot_veo_limit = 0
@@ -894,10 +977,12 @@ def collect_gemini_usage(
         img_7d = int(gf_st.get("images_7d") or 0)
         vid_7d = int(gf_st.get("videos_7d") or 0)
         ops_7d = int(gf_st.get("ops_7d") or 0)
+        ops_24h = int(gf_st.get("ops_24h") or 0)
         ops_5h = int(gf_st.get("ops_5h") or 0)
         tot_img_7d += img_7d
         tot_vid_7d += vid_7d
         tot_ops_7d += ops_7d
+        tot_ops_24h += ops_24h
         tot_ops_5h += ops_5h
         tot_veo_used += veo_used
         tot_veo_limit += veo_limit
@@ -912,7 +997,12 @@ def collect_gemini_usage(
             "gflow_images_7d": img_7d,
             "gflow_videos_7d": vid_7d,
             "gflow_ops_7d": ops_7d,
+            "gflow_ops_24h": ops_24h,
             "gflow_ops_5h": ops_5h,
+            "gflow_succeeded_7d": int(gf_st.get("succeeded_7d") or 0),
+            "gflow_failed_7d": int(gf_st.get("failed_7d") or 0),
+            "models_7d": gf_st.get("models_7d") or {},
+            "chrome_profile_dir": CHROME_PROFILE_MAP.get(nm_low),
             "last_active_ist": _fmt_utc_to_ist(gf_st.get("last_ts")),
             "veo_weekly_used": veo_used,
             "veo_weekly_limit": veo_limit,
@@ -936,6 +1026,7 @@ def collect_gemini_usage(
                 "plan_label": pinfo["plan_label"],
                 "price_inr": pinfo["price_inr"],
                 "antigravity_reset": pinfo["antigravity_reset"],
+                "chrome_profile_dir": CHROME_PROFILE_MAP.get(nm_low),
                 "monthly_credits": monthly_allowance,
                 "remaining_credits": credits_rem,
                 "used_credits": used_credits,
@@ -959,11 +1050,13 @@ def collect_gemini_usage(
             "total_gflow_images_7d": tot_img_7d,
             "total_gflow_videos_7d": tot_vid_7d,
             "total_gflow_ops_7d": tot_ops_7d,
+            "total_gflow_ops_24h": tot_ops_24h,
             "total_gflow_ops_5h": tot_ops_5h,
             "total_veo_weekly_used": tot_veo_used,
             "total_veo_weekly_limit": tot_veo_limit,
             "veo_accounts_ready": veo_ready,
             "veo_accounts_exhausted": veo_exhausted,
+            "daily_7d": weekly_tel["daily_7d"],
         },
         "workspace_accounts": workspace_accounts,
         "keys": keys_report,
@@ -1165,17 +1258,114 @@ def collect_youtube_and_google(
     }
 
 
+def collect_agent_routing(
+    elevenlabs: dict[str, Any],
+    gflow: dict[str, Any],
+    google: dict[str, Any],
+) -> dict[str, Any]:
+    """Read/update ~/.gemini/agent_routing.json and build 6-stage autonomy readiness summary."""
+    routing_path = Path.home() / ".gemini" / "agent_routing.json"
+    saved: dict[str, Any] = {}
+    if routing_path.exists():
+        try:
+            saved = json.loads(routing_path.read_text(encoding="utf-8"))
+        except Exception:
+            saved = {}
+
+    gf_profiles = gflow.get("profiles") or []
+    auth_profiles = [p for p in gf_profiles if p.get("authenticated")]
+    cur_default = next((p.get("profile") for p in gf_profiles if p.get("is_default")), None)
+    best_visual = max(auth_profiles, key=lambda p: int(p.get("credits") or 0), default={}).get("profile") or cur_default or "sashanaga"
+
+    ws_accts = (google.get("gemini_api") or {}).get("workspace_accounts") or []
+    ready_web_accts = [
+        a["name"]
+        for a in ws_accts
+        if (a.get("weekly") or {}).get("veo_status") not in ("limit_reached", "signed_out", "tool_unavailable")
+        and int((a.get("weekly") or {}).get("veo_weekly_remaining") or 0) > 0
+    ]
+    rec_web_video = ready_web_accts[0] if ready_web_accts else "gurukuladesam"
+
+    projects = google.get("cloud_projects") or []
+    avail_projects = [p["project_id"] for p in projects if not p.get("is_exhausted")]
+    rec_yt_proj = avail_projects[0] if avail_projects else (projects[0]["project_id"] if projects else None)
+
+    routing: dict[str, Any] = {
+        "auto_failover": bool(saved.get("auto_failover", True)),
+        "visual_cli_profile": cur_default or saved.get("visual_cli_profile") or best_visual,
+        "web_video_primary": saved.get("web_video_primary") or rec_web_video,
+        "web_video_priority": saved.get("web_video_priority") or ["gurukuladesam", "shishyan", "sashanaga", "nagaraj957"],
+        "flowmusic_account": saved.get("flowmusic_account") or "gurukuladesam",
+        "voice_slot": saved.get("voice_slot") or "auto",
+        "youtube_gcp_project": saved.get("youtube_gcp_project") or rec_yt_proj,
+        "last_auto_heal": saved.get("last_auto_heal"),
+        "recommended_visual_cli": best_visual,
+        "recommended_web_video": rec_web_video,
+    }
+
+    if not routing_path.exists():
+        try:
+            routing_path.parent.mkdir(parents=True, exist_ok=True)
+            routing_path.write_text(json.dumps(routing, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    colab = google.get("google_colab") or {}
+    el_rem = int(elevenlabs.get("total_remaining_chars") or 0)
+    vis_prof = next((p for p in gf_profiles if p.get("profile") == routing["visual_cli_profile"]), None)
+    vis_credits = int((vis_prof or {}).get("credits") or 0)
+    web_acct_obj = next((a for a in ws_accts if a.get("name") == routing["web_video_primary"]), None)
+    web_st = ((web_acct_obj or {}).get("weekly") or {}).get("veo_status") or "idle"
+
+    autonomy_stages = [
+        {
+            "stage": "AI Reasoning & Quotas",
+            "active_account": f"{len(auth_profiles)}/{len(ws_accts)} linked",
+            "status": "ready" if (google.get("gemini_api") or {}).get("status") == "ok" else "degraded",
+            "detail": f"API {(google.get('gemini_api') or {}).get('status', 'unknown')} · {len(ready_web_accts)} web video ready",
+        },
+        {
+            "stage": "Visual & Video Studio",
+            "active_account": routing["visual_cli_profile"],
+            "status": "ready" if (vis_prof and vis_prof.get("authenticated") and vis_credits > 0) else ("degraded" if best_visual else "blocked"),
+            "detail": f"CLI: {vis_credits} cr · Web Video #1: {routing['web_video_primary']} ({web_st})",
+        },
+        {
+            "stage": "Voice Synthesis",
+            "active_account": routing["voice_slot"],
+            "status": "ready" if el_rem > 5000 else ("degraded" if el_rem > 0 else "blocked"),
+            "detail": f"{el_rem:,} chars remaining across pool",
+        },
+        {
+            "stage": "GPU Render Compute",
+            "active_account": colab.get("primary_account") or "shishyan@gmail.com",
+            "status": "ready" if (colab.get("compute_units_balance") or 0) > 5 else "degraded",
+            "detail": f"{colab.get('compute_units_balance', '—')} CU · {colab.get('active_assignments', 0)} active GPUs",
+        },
+        {
+            "stage": "Channel Publishing",
+            "active_account": routing["youtube_gcp_project"] or "none",
+            "status": "ready" if avail_projects else "blocked",
+            "detail": f"{len(avail_projects)}/{len(projects)} GCP quota projects ready",
+        },
+    ]
+    routing["autonomy_stages"] = autonomy_stages
+    return routing
+
+
 def collect_all(refresh_gflow: bool = False, probe_youtube: bool = False) -> dict[str, Any]:
     env = load_env_files()
     elevenlabs = collect_elevenlabs(env)
     gflow = collect_gflow(refresh=refresh_gflow)
     flow_music = collect_flow_music(env, gflow, elevenlabs)
     google = collect_youtube_and_google(env, probe_youtube=probe_youtube, gflow_data=gflow)
+    agent_routing = collect_agent_routing(elevenlabs, gflow, google)
 
     return {
         "schema_version": 2,
         "generated_at_ist": now_ist_iso(),
         "generated_at_utc": now_utc_iso(),
+        "agent_routing": agent_routing,
         "elevenlabs": elevenlabs,
         "gflow": gflow,
         "flow_music": flow_music,

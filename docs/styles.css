@@ -245,6 +245,7 @@ code {
   transition: transform 0.25s var(--ease-milk);
 }
 .icon-overview { background: linear-gradient(135deg, #06b6d4, #0d9488); }
+.icon-weekly { background: linear-gradient(135deg, #8b5cf6, #0d9488); }
 .icon-gemini { background: linear-gradient(135deg, #6366f1, #a855f7); }
 .icon-cloud { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
 .icon-flow { background: linear-gradient(135deg, #ec4899, #f43f5e); }
@@ -490,3 +491,56 @@ code {
 .btn-xs { padding: 2px 6px; font-size: 0.72rem; line-height: 1.3; }
 .live-pulse { animation: livePulse 2.4s ease-in-out infinite; }
 @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+
+/* AUTONOMOUS ROUTER & DETAILED WEEKLY CHIPS */
+.router-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+.router-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.router-card.stage-ready { border-top: 3px solid var(--green); }
+.router-card.stage-degraded { border-top: 3px solid var(--violet); }
+.router-card.stage-blocked { border-top: 3px solid var(--red); }
+.router-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.router-select {
+  flex: 1;
+  min-width: 125px;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.model-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 220px; }
+.model-tag {
+  font-size: 0.71rem;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--violet-mild);
+  color: var(--violet);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.action-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--teal);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.link-btn:hover { color: var(--violet); }

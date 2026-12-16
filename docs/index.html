@@ -47,42 +47,61 @@
   <main class="container">
     <div id="alert-banner" class="alert hidden"></div>
 
-    <!-- 1. TABS AT THE TOP -->
+    <!-- 1. PURPOSE-DRIVEN TABS AT THE TOP -->
     <nav class="tabs" aria-label="Dashboard tabs">
       <button class="tab active" data-tab="overview">
         <span class="tab-icon icon-overview"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-        Overview
+        Command &amp; Routing
+      </button>
+      <button class="tab" data-tab="weekly-limits">
+        <span class="tab-icon icon-weekly"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
+        AI Weekly Limits
       </button>
       <button class="tab" data-tab="gemini">
         <span class="tab-icon icon-gemini"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg></span>
-        Gemini Usage
+        AI Accounts &amp; Models
       </button>
       <button class="tab" data-tab="google-ai">
         <span class="tab-icon icon-cloud"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
-        Google AI &amp; Cloud
+        GPU Compute &amp; Storage
       </button>
       <button class="tab" data-tab="gflow">
         <span class="tab-icon icon-flow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
-        Google Flow
+        Visual &amp; Video Studio
       </button>
       <button class="tab" data-tab="suno">
         <span class="tab-icon icon-suno"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-        Suno
+        Music &amp; Audio Stems
       </button>
       <button class="tab" data-tab="elevenlabs">
         <span class="tab-icon icon-elevenlabs"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
-        ElevenLabs
+        Voice Synthesis
       </button>
       <button class="tab" data-tab="youtube">
         <span class="tab-icon icon-youtube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
-        YouTube Network
+        Channel Publishing
       </button>
       <input id="search-input" class="search-input" type="search" placeholder="Filter accounts, channels, projects…" />
     </nav>
 
-    <!-- TAB: OVERVIEW (KPIs -> Grid Metrics -> Readiness -> Charts Below) -->
+    <!-- TAB: COMMAND & ROUTING -->
     <section class="tab-panel" data-tab-panel="overview">
       <section class="kpi-grid" id="kpi-overview"></section>
+
+      <div class="panel accent-green">
+        <div class="panel-header">
+          <div>
+            <h2>Autonomous Agent Routing &amp; Active Account Switcher</h2>
+            <p class="panel-sub">Switch active CLI, Web Video, Studio, Voice &amp; Publishing accounts in 1 click · Agents read <code>~/.gemini/agent_routing.json</code> automatically</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-toggle-autofailover" class="btn btn-sm btn-secondary">⚡ Auto-Failover: ON</button>
+            <span id="routing-summary-pill" class="pill pill-ok">—</span>
+          </div>
+        </div>
+        <div id="agent-router-grid" class="router-grid"></div>
+        <p class="panel-sub" style="margin:0;">Workstation tool accounts switch &amp; authorize live above. For the Antigravity IDE host login itself, switch in the IDE's top-right Account menu guided by the 5h/Weekly headroom timers below.</p>
+      </div>
 
       <div class="panel accent-violet">
         <div class="panel-header">
@@ -131,21 +150,21 @@
       </div>
     </section>
 
-    <!-- TAB: GEMINI USAGE (KPIs -> Grid/Tables -> Charts Below) -->
+    <!-- TAB: AI ACCOUNTS & MODELS (Broader High-Level Summary) -->
     <section class="tab-panel hidden" data-tab-panel="gemini">
       <section class="kpi-grid" id="kpi-gemini"></section>
 
       <div class="panel accent-violet">
         <div class="panel-header">
           <div>
-            <h2>Workspace Google Accounts — Gemini Credits &amp; Weekly Limits</h2>
-            <p class="panel-sub">Live credits &amp; weekly limits per Google account · Auto-refreshes in near real time (15s local / 30s cloud)</p>
+            <h2>AI Accounts — Plan Tiers &amp; Monthly Credit Overview</h2>
+            <p class="panel-sub">Broader plan &amp; monthly credit summary across all 7 accounts · Open AI Weekly Limits tab for granular weekly &amp; 5h quotas</p>
           </div>
           <span id="gemini-accounts-pill" class="pill pill-teal">—</span>
         </div>
         <div class="table-wrap">
           <table class="data-table" id="gemini-accounts-table">
-            <thead><tr><th>Account</th><th>Google Email</th><th>Plan</th><th>Flow Credits Left</th><th>Weekly Budget &amp; 7d Activity</th><th>Gemini Web Weekly Limit</th><th>Weekly &amp; 5h Reset</th><th>Monthly Usage</th><th>Status / Action</th></tr></thead>
+            <thead><tr><th>Account</th><th>Email</th><th>Plan</th><th>Credits Left</th><th>Monthly Quota</th><th>Weekly Snapshot</th><th>Monthly Usage</th><th>Switch &amp; Auth</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -190,7 +209,55 @@
       </div>
     </section>
 
-    <!-- TAB: GOOGLE AI & CLOUD (KPIs -> Grid/Tables -> Charts Below) -->
+    <!-- TAB: AI WEEKLY LIMITS (Detailed Version for ALL Accounts) -->
+    <section class="tab-panel hidden" data-tab-panel="weekly-limits">
+      <section class="kpi-grid" id="kpi-weekly-limits"></section>
+
+      <div class="panel accent-violet">
+        <div class="panel-header">
+          <div>
+            <h2>AI Reasoning &amp; Visual Accounts — Detailed Weekly &amp; 5h Limits (All 7 Accounts)</h2>
+            <p class="panel-sub">Weekly credit pace budgets, Web Video weekly caps, IDE 5h/7d windows, rolling 5h/24h/7d operations, 7-day model mix &amp; 1-click Switch / Authorize</p>
+          </div>
+          <span id="weekly-google-pill" class="pill pill-violet">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="weekly-google-table">
+            <thead><tr><th>Account &amp; Active Role</th><th>Plan &amp; Weekly Budget</th><th>Web Video Weekly Limit</th><th>IDE 5h / Weekly Window</th><th>Rolling Ops (5h · 24h · 7d)</th><th>7-Day Models Used</th><th>Weekly Reset &amp; Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel accent-teal">
+        <div class="panel-header">
+          <div>
+            <h2>All Other Workflow Accounts — Weekly Pace &amp; Cycle Quotas</h2>
+            <p class="panel-sub">Voice Synthesis accounts, Cloud GPU Compute, Music Studio accounts &amp; Channel Publishing API quota projects</p>
+          </div>
+          <span id="weekly-stack-pill" class="pill pill-teal">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="weekly-all-accounts-table">
+            <thead><tr><th>Workflow Stage</th><th>Account / Project</th><th>Tier / Role</th><th>Remaining Balance</th><th>Weekly Limit / Pace Budget</th><th>Cycle / Weekly Usage</th><th>Next Reset (IST)</th><th>Switch &amp; Auth</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="panel chart-card accent-violet">
+          <div class="panel-header"><div><h2>7-Day Daily Generation Volume</h2><p class="panel-sub">Daily images &amp; videos generated across the rolling 7-day window</p></div></div>
+          <div class="chart-wrap"><canvas id="chart-weekly-daily"></canvas></div>
+        </div>
+        <div class="panel chart-card accent-teal">
+          <div class="panel-header"><div><h2>Weekly Limit Utilization by Account</h2><p class="panel-sub">Web Video weekly % used &amp; monthly % used vs 7-day generations</p></div></div>
+          <div class="chart-wrap"><canvas id="chart-weekly-accounts"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: GPU COMPUTE & STORAGE -->
     <section class="tab-panel hidden" data-tab-panel="google-ai">
       <section class="kpi-grid" id="kpi-google-ai"></section>
 
