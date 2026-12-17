@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-17 15:06:47 IST",
-  "generated_at_utc": "2026-12-17T09:36:47Z",
+  "generated_at_ist": "2026-12-17 16:06:48 IST",
+  "generated_at_utc": "2026-12-17T10:36:48Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "gurukuladesam",
@@ -151,7 +151,7 @@
         "authenticated": true,
         "credits": 50,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 15:05:16 IST",
+        "credits_synced_ist": "2026-12-17 16:05:16 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -199,7 +199,7 @@
         "authenticated": true,
         "credits": 51,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 15:06:44 IST",
+        "credits_synced_ist": "2026-12-17 16:06:45 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -496,7 +496,7 @@
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-17T10:10:09.835748Z",
+        "expiry": "2026-12-17T11:10:01.592532Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -524,7 +524,7 @@
       {
         "name": "token_tamildailylife",
         "has_refresh_token": true,
-        "expiry": "2026-12-16T19:46:12.307637Z",
+        "expiry": "2026-12-17T11:27:10.175274Z",
         "scopes_count": 3,
         "status": "configured"
       }
@@ -532,9 +532,9 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1466793442489,
-      "free_bytes": 20348773948136,
-      "trashed_bytes": 9819287053,
+      "used_bytes": 1466793470527,
+      "free_bytes": 20348773692048,
+      "trashed_bytes": 9819287247,
       "used_pct": 6.67
     },
     "google_colab": {
@@ -622,7 +622,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 221,
+      "latency_ms": 231,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -687,7 +687,7 @@
           "monthly_credits": 1000,
           "remaining_credits": 50,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 15:05:16 IST",
+          "credits_synced_ist": "2026-12-17 16:05:16 IST",
           "used_credits": 950,
           "used_pct": 95.0,
           "authenticated": true,
@@ -834,7 +834,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 51,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 15:06:44 IST",
+          "credits_synced_ist": "2026-12-17 16:06:45 IST",
           "used_credits": 24949,
           "used_pct": 99.8,
           "authenticated": true,
@@ -1013,7 +1013,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 221,
+          "latency_ms": 231,
           "models_count": 73
         }
       ],
