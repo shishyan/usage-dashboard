@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-17 14:06:45 IST",
-  "generated_at_utc": "2026-12-17T08:36:45Z",
+  "generated_at_ist": "2026-12-17 15:06:47 IST",
+  "generated_at_utc": "2026-12-17T09:36:47Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "gurukuladesam",
@@ -35,7 +35,7 @@
         "stage": "Voice Synthesis",
         "active_account": "auto",
         "status": "ready",
-        "detail": "279,158 chars remaining across pool"
+        "detail": "276,742 chars remaining across pool"
       },
       {
         "stage": "GPU Render Compute",
@@ -61,10 +61,10 @@
         "status": "ok",
         "tier": "pro",
         "subscription_status": "active",
-        "used_chars": 320873,
+        "used_chars": 323289,
         "limit_chars": 600026,
-        "remaining_chars": 279153,
-        "used_pct": 53.5,
+        "remaining_chars": 276737,
+        "used_pct": 53.9,
         "reset_unix": 1799904457,
         "reset_ist": "2027-01-14 10:57 IST",
         "voice_limit": 160,
@@ -97,9 +97,9 @@
         "error": "HTTP 401"
       }
     ],
-    "total_used_chars": 442094,
+    "total_used_chars": 444510,
     "total_limit_chars": 721252,
-    "total_remaining_chars": 279158,
+    "total_remaining_chars": 276742,
     "pending_queue": {
       "updated_at_ist": "2026-12-15T01:12:10.287860+05:30",
       "pending_thala_varalaru_count": 156,
@@ -151,7 +151,7 @@
         "authenticated": true,
         "credits": 50,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 14:05:15 IST",
+        "credits_synced_ist": "2026-12-17 15:05:16 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -199,7 +199,7 @@
         "authenticated": true,
         "credits": 51,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-17 14:06:42 IST",
+        "credits_synced_ist": "2026-12-17 15:06:44 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -269,7 +269,7 @@
     "gflow_sound_fx": {
       "cli": "gflow audio generate",
       "provider": "ElevenLabs Sound Effects (uses ElevenLabs credits)",
-      "elevenlabs_remaining_chars": 279158
+      "elevenlabs_remaining_chars": 276742
     },
     "suno_accounts": [
       {
@@ -496,7 +496,7 @@
       {
         "name": "token_influenzian",
         "has_refresh_token": true,
-        "expiry": "2026-12-17T09:10:01.388818Z",
+        "expiry": "2026-12-17T10:10:09.835748Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -532,9 +532,9 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 1466062909885,
-      "free_bytes": 20349504480740,
-      "trashed_bytes": 9819286866,
+      "used_bytes": 1466793442489,
+      "free_bytes": 20348773948136,
+      "trashed_bytes": 9819287053,
       "used_pct": 6.67
     },
     "google_colab": {
@@ -622,7 +622,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 479,
+      "latency_ms": 221,
       "weekly_reset_ist": "2026-12-21 00:00 IST",
       "weekly_reset_epoch_ms": 1797791400000,
       "weekly_summary": {
@@ -687,7 +687,7 @@
           "monthly_credits": 1000,
           "remaining_credits": 50,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 14:05:15 IST",
+          "credits_synced_ist": "2026-12-17 15:05:16 IST",
           "used_credits": 950,
           "used_pct": 95.0,
           "authenticated": true,
@@ -834,7 +834,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 51,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-17 14:06:42 IST",
+          "credits_synced_ist": "2026-12-17 15:06:44 IST",
           "used_credits": 24949,
           "used_pct": 99.8,
           "authenticated": true,
@@ -1013,7 +1013,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 479,
+          "latency_ms": 221,
           "models_count": 73
         }
       ],
