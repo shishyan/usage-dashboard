@@ -1059,7 +1059,15 @@ function renderGemini(data) {
         <td><span class="pill ${a.plan_badge}">${a.plan_label}</span></td>
         <td>${creditsCell}</td>
         <td>
-          <div><strong>${a.antigravity_reset}</strong> · <span class="muted" data-countdown-ms="${w.weekly_reset_epoch_ms}">${formatCountdown(w.weekly_reset_epoch_ms)}</span></div>
+          ${(() => {
+            const fmtIst = (ms) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) + " IST";
+            const wk = w.agy_weekly_reset_ms || w.weekly_reset_epoch_ms;
+            const h5 = w.agy_5h_reset_ms;
+            const wkLeft = w.agy_weekly_pct_left;
+            const line5 = h5 ? (h5 > Date.now() ? `5h: <strong>${fmtIst(h5)}</strong> · <span class="muted" data-countdown-ms="${h5}">${formatCountdown(h5)}</span>` : `5h: <strong>ready</strong>`) : `5h: ${a.antigravity_reset}`;
+            const lineW = `Weekly${wkLeft === 0 ? " (EXHAUSTED → usable again)" : ""}: <strong>${fmtIst(wk)}</strong> · <span class="muted" data-countdown-ms="${wk}">${formatCountdown(wk)}</span>`;
+            return `<div>${lineW}</div><div>${line5}</div>`;
+          })()}
           <div style="margin-top:3px;">${renderAgyTimerCell(a.name, a.plan)}</div>
         </td>
         <td>${actionCell}</td>
@@ -1442,6 +1450,7 @@ function renderWeeklyLimits(data, elAccounts) {
               <span class="weekly-sub">${w.weekly_reset_ist}</span>
               <div class="action-group" style="margin-top:2px;">
                 <button class="btn btn-secondary btn-xs" title="Set as Active Visual CLI" onclick="switchAccount('visual_cli','${a.name}')">✓ CLI</button>
+                <button class="btn btn-secondary btn-xs" title="Vault for Antigravity Auto-Switch" onclick="triggerFix('agy_vault','${a.name}','python3 scripts/enroll_antigravity_accounts.py --account ${a.name}')">🛡 Vault IDE</button>
                 <button class="btn btn-secondary btn-xs" title="Promote to #1 Web Video" onclick="switchAccount('web_video','${a.name}')">★ Vid</button>
                 <button class="btn btn-secondary btn-xs" title="Auth Gemini Web in Chrome" onclick="triggerFix('gemini_web','${a.name}','google-chrome gemini.google.com')">🔑 Web</button>
                 <button class="btn btn-secondary btn-xs" title="Calibrate Weekly & 5h Limits" onclick="openWeeklyModal('${a.name}')">✎</button>
