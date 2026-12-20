@@ -46,10 +46,11 @@ PROMPT="You are the Local Workstation Remediation Agent running on /home/shishya
    - If human/interactive items remain (e.g., 'gflow auth login --browser chrome', Colab Compute Units refill, Suno cookies, or secrets not found on disk), keep the issue open with a clear '[Needs Human]' checklist and send a brief desktop notification ('notify-send' if available) or Gmail reply summarizing what was auto-fixed vs. what still needs the user."
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Launching local Gemini 4 Neon (Low) remediation pass..."
-MODEL_SLUG=$(agy models 2>/dev/null | grep -Eo 'gemini-4-neon(-low)?' | head -n 1 || true)
-if [ -z "$MODEL_SLUG" ]; then
-  MODEL_SLUG="gemini-4-neon"
-fi
+MODEL_SLUG="gemini-4-neon-low"
 
-agy --model "$MODEL_SLUG" --effort low --mode auto -p "$PROMPT"
+AGY_CMD="agy-auto"
+if ! command -v agy-auto >/dev/null 2>&1; then
+  AGY_CMD="agy"
+fi
+"$AGY_CMD" --model "$MODEL_SLUG" --effort low --mode auto -p "$PROMPT"
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Local Gemini 4 Neon (Low) pass completed."

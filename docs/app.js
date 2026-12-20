@@ -472,8 +472,9 @@ function getWorkspaceGeminiAccounts(data) {
       veo_status: veoStatus,
       agy_weekly_pct_left: locW.agy_weekly_pct_left != null ? locW.agy_weekly_pct_left : srvW.agy_weekly_pct_left,
       agy_5h_pct_left: locW.agy_5h_pct_left != null ? locW.agy_5h_pct_left : srvW.agy_5h_pct_left,
-      agy_weekly_reset_ms: locW.agy_weekly_reset_ms || srvW.agy_weekly_reset_ms || defaultResetMs,
-      agy_5h_reset_ms: locW.agy_5h_reset_ms || srvW.agy_5h_reset_ms || null,
+      agy_weekly_reset_ms: srvW.agy_weekly_reset_ms || null,
+      agy_5h_reset_ms: srvW.agy_5h_reset_ms || null,
+      agy_synced_at_ist: srvW.agy_synced_at_ist || null,
       weekly_reset_ist: srvW.weekly_reset_ist || defaultResetIst,
       weekly_reset_epoch_ms: srvW.weekly_reset_epoch_ms || defaultResetMs,
     };
@@ -1061,12 +1062,11 @@ function renderGemini(data) {
         <td>
           ${(() => {
             const fmtIst = (ms) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) + " IST";
-            const wk = w.agy_weekly_reset_ms || w.weekly_reset_epoch_ms;
-            const h5 = w.agy_5h_reset_ms;
-            const wkLeft = w.agy_weekly_pct_left;
-            const line5 = h5 ? (h5 > Date.now() ? `5h: <strong>${fmtIst(h5)}</strong> · <span class="muted" data-countdown-ms="${h5}">${formatCountdown(h5)}</span>` : `5h: <strong>ready</strong>`) : `5h: ${a.antigravity_reset}`;
-            const lineW = `Weekly${wkLeft === 0 ? " (EXHAUSTED → usable again)" : ""}: <strong>${fmtIst(wk)}</strong> · <span class="muted" data-countdown-ms="${wk}">${formatCountdown(wk)}</span>`;
-            return `<div>${lineW}</div><div>${line5}</div>`;
+            const row = (lbl, ms) => !ms ? `<div>${lbl}: <span class="muted">not reported by Gemini</span></div>`
+              : ms > Date.now() ? `<div>${lbl}: <strong>${fmtIst(ms)}</strong> · <span class="muted" data-countdown-ms="${ms}">${formatCountdown(ms)}</span></div>`
+              : `<div>${lbl}: <strong>${fmtIst(ms)}</strong> <span class="muted">(passed — re-sync to confirm)</span></div>`;
+            const sync = w.agy_synced_at_ist ? `<div class="weekly-sub">Gemini-reported · synced ${w.agy_synced_at_ist}</div>` : "";
+            return row("Weekly", w.agy_weekly_reset_ms) + row("5h", w.agy_5h_reset_ms) + sync;
           })()}
           <div style="margin-top:3px;">${renderAgyTimerCell(a.name, a.plan)}</div>
         </td>

@@ -9,7 +9,7 @@ GitHub Pages dashboard showing live sanitized usage & quota status for:
   - YouTube Data API v3 Cloud Projects (`10,000 units/day` each + exhausted registry)
   - YouTube Channel OAuth tokens & live subscriber/video stats
   - Google Drive (`rclone about gdrive:`) storage quota
-  - Google Colab GPU sessions (`colab ls`)
+  - Google Colab 7-Account `15`-Concurrent GPU/CPU Pool (`~/.config/colab-cli/accounts/*_adc.json`: `4 Paid × 3` [`1 GPU + 2 High-RAM`] + `3 Free × 1` [`Free T4 GPU / CPU`] = `15` concurrent VMs)
   - Gemini API key health
 
 ## Security

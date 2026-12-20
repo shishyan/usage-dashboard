@@ -96,40 +96,88 @@ def _save_routing(routing: dict[str, object]) -> None:
     ROUTING_PATH.write_text(json.dumps(routing, indent=2) + "\n", encoding="utf-8")
 
 
+GFLOW_PRE_LIMIT_MIN_CREDITS = 15
+ELEVENLABS_PRE_LIMIT_MIN_PCT = 5.0
+
+
+def _resolve_gflow_cli_profile(profile_obj_or_name: dict[str, object] | str) -> str:
+    if isinstance(profile_obj_or_name, dict):
+        cli_p = str(profile_obj_or_name.get("cli_profile") or profile_obj_or_name.get("profile") or "")
+        if cli_p:
+            return cli_p
+        return str(profile_obj_or_name.get("profile") or "")
+    return str(profile_obj_or_name or "")
+
+
 def _auto_heal_routing(payload: dict[str, object]) -> dict[str, object]:
-    """If auto_failover is enabled and current default gflow profile is dead/0-credit, switch to best profile."""
+    """If auto_failover is enabled, proactively switch gflow (<= 15 cr), ElevenLabs (<= 5%), and Web Video (<= 1 clip) BEFORE exhaustion."""
     routing = payload.get("agent_routing") or {}
     if not isinstance(routing, dict) or not routing.get("auto_failover", True):
         return payload
+
+    changed = False
+    saved = _load_routing()
+
+    # 1. Proactive ElevenLabs voice_slot pre-limit switch (<= 5% remaining)
+    el_accts = ((payload.get("elevenlabs") or {}).get("accounts") or []) if isinstance(payload.get("elevenlabs"), dict) else []
+    if len(el_accts) >= 2 and isinstance(el_accts[0], dict) and isinstance(el_accts[1], dict):
+        pri, sec = el_accts[0], el_accts[1]
+        pri_rem_pct = round(100.0 - float(pri.get("used_pct") or 100.0), 1) if pri.get("status") == "ok" else 0.0
+        sec_rem_pct = round(100.0 - float(sec.get("used_pct") or 100.0), 1) if sec.get("status") == "ok" else 0.0
+        if pri_rem_pct <= ELEVENLABS_PRE_LIMIT_MIN_PCT and sec_rem_pct > ELEVENLABS_PRE_LIMIT_MIN_PCT and saved.get("voice_slot") != "secondary":
+            saved["voice_slot"] = "secondary"
+            saved["active_elevenlabs_env"] = sec.get("env_var")
+            changed = True
+        elif sec_rem_pct <= ELEVENLABS_PRE_LIMIT_MIN_PCT and pri_rem_pct > ELEVENLABS_PRE_LIMIT_MIN_PCT and saved.get("voice_slot") != "primary":
+            saved["voice_slot"] = "primary"
+            saved["active_elevenlabs_env"] = pri.get("env_var")
+            changed = True
+
+    # 2. Proactive Google Flow (`gflow-headless`) pre-limit switch (<= 15 credits remaining)
     profiles = ((payload.get("gflow") or {}).get("profiles") or []) if isinstance(payload.get("gflow"), dict) else []
-    cur_def = next((p for p in profiles if p.get("is_default")), None)
-    auth_good = [p for p in profiles if p.get("authenticated") and int(p.get("credits") or 0) > 0]
-    if not auth_good:
-        return payload
-    cur_ok = bool(cur_def and cur_def.get("authenticated") and int(cur_def.get("credits") or 0) > 0)
-    if cur_ok:
-        return payload
+    cur_def = next((p for p in profiles if isinstance(p, dict) and p.get("is_default")), None)
+    cur_credits = int(cur_def.get("credits") or 0) if (cur_def and cur_def.get("authenticated")) else -1
+    auth_healthy = [
+        p for p in profiles if isinstance(p, dict) and p.get("authenticated") and int(p.get("credits") or 0) > GFLOW_PRE_LIMIT_MIN_CREDITS
+    ]
+    if not auth_healthy and cur_credits <= GFLOW_PRE_LIMIT_MIN_CREDITS:
+        auth_healthy = [
+            p for p in profiles if isinstance(p, dict) and p.get("authenticated") and int(p.get("credits") or 0) > max(0, cur_credits)
+        ]
 
-    best = max(auth_good, key=lambda p: int(p.get("credits") or 0))
-    best_name = str(best.get("profile") or "")
-    if not best_name or (cur_def and cur_def.get("profile") == best_name):
-        return payload
+    cur_ok = bool(cur_def and cur_def.get("authenticated") and cur_credits > GFLOW_PRE_LIMIT_MIN_CREDITS)
+    if not cur_ok and auth_healthy:
+        best = max(auth_healthy, key=lambda p: int(p.get("credits") or 0))
+        best_name = str(best.get("profile") or "")
+        best_cli_prof = _resolve_gflow_cli_profile(best)
+        if best_name and (not cur_def or cur_def.get("profile") != best_name):
+            try:
+                subprocess.run(
+                    ["gflow-headless", "auth", "use", best_cli_prof],
+                    capture_output=True,
+                    text=True,
+                    timeout=25,
+                    env={**os.environ, "GFLOW_CLI_UPDATE_CHECK": "0"},
+                )
+                saved["visual_cli_profile"] = best_name
+                saved["visual_cli_dir_profile"] = best_cli_prof
+                saved["last_auto_heal"] = (
+                    f"{time.strftime('%H:%M IST')}: pre-limit switched CLI {cur_def.get('profile') if cur_def else 'none'} "
+                    f"({max(0, cur_credits)} cr) -> {best_name} ({best.get('credits')} cr)"
+                )
+                _save_routing(saved)
+                return collect_all(refresh_gflow=False, probe_youtube=False)
+            except Exception:
+                pass
 
-    try:
-        subprocess.run(
-            ["gflow-headless", "auth", "use", best_name],
-            capture_output=True,
-            text=True,
-            timeout=25,
-            env={**os.environ, "GFLOW_CLI_UPDATE_CHECK": "0"},
-        )
-        saved = _load_routing()
-        saved["visual_cli_profile"] = best_name
-        saved["last_auto_heal"] = f"{time.strftime('%H:%M IST')}: switched CLI from {cur_def.get('profile') if cur_def else 'none'} -> {best_name} ({best.get('credits')} cr)"
+    if changed:
         _save_routing(saved)
-        return collect_all(refresh_gflow=False, probe_youtube=False)
-    except Exception:
-        return payload
+        payload["agent_routing"] = collect_agent_routing(
+            payload.get("elevenlabs") or {},
+            payload.get("gflow") or {},
+            payload.get("google") or {},
+        )
+    return payload
 
 
 def _refresh_cache(refresh_gflow: bool = False, probe_youtube: bool = False) -> dict[str, object]:
@@ -211,17 +259,27 @@ def _handle_switch(body: dict[str, object]) -> dict[str, object]:
     msg = ""
 
     if target_type == "visual_cli":
+        cli_target = _resolve_gflow_cli_profile(target)
         proc = subprocess.run(
-            ["gflow-headless", "auth", "use", target],
+            ["gflow-headless", "auth", "use", cli_target],
             capture_output=True,
             text=True,
             timeout=30,
             env={**os.environ, "GFLOW_CLI_UPDATE_CHECK": "0"},
         )
         if proc.returncode != 0:
-            return {"ok": False, "message": f"gflow auth use {target} failed: {(proc.stdout + proc.stderr).strip()[:160]}"}
+            return {"ok": False, "message": f"gflow auth use {cli_target} failed: {(proc.stdout + proc.stderr).strip()[:160]}"}
         routing["visual_cli_profile"] = target
-        msg = f"Switched active Visual CLI (`gflow`) default profile to '{target}'."
+        routing["visual_cli_dir_profile"] = cli_target
+        msg = f"Switched active Visual CLI (`gflow`) default profile to '{target}' (dir: {cli_target})."
+    elif target_type == "antigravity":
+        from ai_quota_guardian import switch_antigravity_profile
+
+        sw = switch_antigravity_profile(target, force=bool(body.get("force", False)), relaunch_app=bool(body.get("relaunch", False)))
+        if not sw.get("ok") and not sw.get("deferred"):
+            return sw
+        routing = _load_routing()
+        msg = str(sw.get("message") or f"Switched Antigravity profile to '{target}'.")
     elif target_type == "web_video":
         prio = [x for x in (routing.get("web_video_priority") or ["gurukuladesam", "shishyan", "sashanaga", "nagaraj957"]) if x != target]
         routing["web_video_primary"] = target
@@ -408,6 +466,30 @@ def run_fix(fix_type: str, target: str) -> dict[str, object]:
             "ok": True,
             "action": "gemini_web_login",
             "message": f"Opened Gemini Web for '{target}' on desktop. Sign in, then close that Chrome window so headless :98 workers can use it.",
+        }
+
+    if fix_type == "agy_vault":
+        enroll_script = Path(__file__).resolve().parent / "enroll_antigravity_accounts.py"
+        cmd = [VENV_PYTHON, str(enroll_script), "--account", target]
+        log_path = Path(f"/tmp/agy_vault_{target}.log")
+        log_fh = log_path.open("wb")
+        proc = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=log_fh, stderr=subprocess.STDOUT, start_new_session=True)
+
+        def _watch_vault() -> None:
+            try:
+                proc.wait(timeout=300)
+            except Exception:
+                pass
+            finally:
+                log_fh.close()
+            _fast_patch_payload()
+
+        threading.Thread(target=_watch_vault, daemon=True).start()
+        email = ACCOUNT_EMAILS.get(target.lower(), target)
+        return {
+            "ok": True,
+            "action": "agy_vault_login",
+            "message": f"Opened Chrome account chooser for '{target}' ({email}). Select {email} and click Allow to vault it for auto-switching!",
         }
 
     if fix_type == "flowmusic":

@@ -20,6 +20,7 @@ if [ -n "$dirty_other" ]; then
 fi
 
 "$VENV_PY" scripts/collect_usage.py
+"$VENV_PY" scripts/ai_quota_guardian.py check --agy-min-pct 5.0 --gflow-min-credits 15 --el-min-pct 5.0 --skip-gflow-probe --no-relaunch-agy || true
 
 # Check if docs/data/status.json actually changed beyond timestamp lines
 diff_meaningful=$(git diff -U0 docs/data/status.json | grep -E '^[+-]' | grep -Ev '^(---|\+\+\+|[+-][[:space:]]*"(generated_at_ist|generated_at_utc|updated_ist)")' || true)

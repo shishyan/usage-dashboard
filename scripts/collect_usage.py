@@ -99,8 +99,9 @@ def load_env_files() -> dict[str, str]:
 def collect_elevenlabs(env: dict[str, str]) -> dict[str, Any]:
     # GuruKulaDesam is PRIMARY; ShishyanTM is SECONDARY; also scan Karmic-Genie-Show/.env for any additional keys
     candidates: list[tuple[str, str, str, bool]] = [
-        ("Primary (GuruKulaDesam)", "ELEVENLABS_FALLBACK_API_KEY", env.get("ELEVENLABS_FALLBACK_API_KEY", ""), True),
-        ("Secondary (ShishyanTM)", "ELEVENLABS_API_KEY", env.get("ELEVENLABS_API_KEY", ""), False),
+        ("GuruKulaDesam Pro 610k (gurukuladesam@gmail.com)", "ELEVENLABS_BACKUP_API_KEY", env.get("ELEVENLABS_GURUKULADESAM_API_KEY") or env.get("ELEVENLABS_BACKUP_API_KEY", ""), True),
+        ("Primary (Nagarajan Creator)", "ELEVENLABS_FALLBACK_API_KEY", env.get("ELEVENLABS_FALLBACK_API_KEY", ""), False),
+        ("Secondary (ShishyanTM Pro)", "ELEVENLABS_API_KEY", env.get("ELEVENLABS_API_KEY", ""), False),
     ]
     kgs_env = KGS_REPO / ".env"
     if kgs_env.exists():
@@ -276,11 +277,13 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
     for acct in KNOWN_GOOGLE_ACCOUNTS:
         name = acct["name"]
         nm_low = name.lower()
-        prof_dir = gflow_root / f"profile_{name}"
+        gflow_cli_prof = name
+        prof_dir = gflow_root / f"profile_{gflow_cli_prof}"
         if not prof_dir.exists():
             profiles.append(
                 {
                     "profile": name,
+                    "cli_profile": name,
                     "email": acct["email"],
                     "is_default": name == default_prof,
                     "authenticated": False,
@@ -298,7 +301,7 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             )
             continue
 
-        cmd = ["gflow-headless", "credits", "user", "--profile", name, "--json"]
+        cmd = ["gflow-headless", "credits", "user", "--profile", gflow_cli_prof, "--json"]
         if refresh:
             cmd.append("--refresh")
 
@@ -352,8 +355,9 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             profiles.append(
                 {
                     "profile": name,
+                    "cli_profile": gflow_cli_prof,
                     "email": p_obj.get("email") or acct["email"],
-                    "is_default": bool(p_obj.get("is_default")) or (name == default_prof),
+                    "is_default": bool(p_obj.get("is_default")) or (gflow_cli_prof == default_prof) or (name == default_prof),
                     "authenticated": True,
                     "credits": int(p_obj["credits"]),
                     "credits_cached": False,
@@ -373,8 +377,9 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             profiles.append(
                 {
                     "profile": name,
+                    "cli_profile": gflow_cli_prof,
                     "email": acct["email"],
-                    "is_default": name == default_prof,
+                    "is_default": (gflow_cli_prof == default_prof) or (name == default_prof),
                     "authenticated": False,
                     "credits": cached_entry.get("credits") if cached_entry else None,
                     "credits_cached": bool(cached_entry and cached_entry.get("credits") is not None),
@@ -390,7 +395,14 @@ def collect_gflow(refresh: bool = False) -> dict[str, Any]:
             )
 
     _save_gflow_cache(cache)
-    total_credits = sum(int(p["credits"]) for p in profiles if isinstance(p.get("credits"), (int, float)))
+    seen_emails: set[str] = set()
+    total_credits = 0
+    for p in profiles:
+        if isinstance(p.get("credits"), (int, float)):
+            em = str(p.get("email") or p.get("profile") or "").lower()
+            if em not in seen_emails:
+                seen_emails.add(em)
+                total_credits += int(p["credits"])
     overall_status = "ok" if (ok_count > 0 and err_count == 0) else ("partial" if (ok_count > 0 or total_credits > 0) else "error")
     return {
         "status": overall_status,
@@ -476,88 +488,134 @@ def collect_flow_music(env: dict[str, str], gflow_data: dict[str, Any], elevenla
             "all_present": all(stems_status.values()),
             "stems": stems_status,
         },
+        "accounts_7": [
+            {
+                "account": a["name"],
+                "email": a["email"],
+                "plan": WORKSPACE_ACCOUNT_PLANS[a["name"]]["plan"],
+                "monthly_flow_credits": WORKSPACE_ACCOUNT_PLANS[a["name"]]["monthly_credits"],
+                "chrome_profile": CHROME_PROFILE_MAP.get(a["name"], ""),
+                "live_flow_credits": next((p.get("credits") for p in gflow_data.get("profiles", []) if p.get("profile") == a["name"]), None),
+                "gflow_status": next((p.get("status") for p in gflow_data.get("profiles", []) if p.get("profile") == a["name"]), "not_linked"),
+            }
+            for a in KNOWN_GOOGLE_ACCOUNTS
+        ],
     }
 
 
 def collect_colab_usage() -> dict[str, Any]:
     colab_bin = GKD_LOCAL / ".venv" / "bin" / "colab"
+    accounts_dir = Path.home() / ".config" / "colab-cli" / "accounts"
     accounts: list[dict[str, Any]] = []
     active_sessions: list[dict[str, Any]] = []
-    balance = None
-    usage_rate = None
-    active_assignments = 0
+    total_balance = 0.0
+    total_usage_rate = 0.0
+    total_active_assignments = 0
+    total_max_slots = 0
 
-    # 1. Primary colab CLI account (oauth2)
-    if colab_bin.exists():
-        try:
-            u_proc = subprocess.run([str(colab_bin), "usage"], capture_output=True, text=True, timeout=25)
-            u_out = u_proc.stdout + "\n" + u_proc.stderr
-            m_bal = re.search(r"Current balance:\s*([\d.]+)", u_out)
-            m_rate = re.search(r"Usage rate:\s*([\d.]+)/hr", u_out)
-            m_act = re.search(r"Active assignments:\s*(\d+)", u_out)
-            if m_bal:
-                balance = float(m_bal.group(1))
-            if m_rate:
-                usage_rate = float(m_rate.group(1))
-            if m_act:
-                active_assignments = int(m_act.group(1))
-        except Exception:
-            pass
+    slot_caps = {
+        "nagaraj957": 3,
+        "sashanaga": 3,
+        "shishyan": 3,
+        "gurukuladesam": 3,
+        "influenzian": 1,
+        "karmicgenie": 1,
+        "lotusnaga": 1,
+    }
 
-        try:
-            s_proc = subprocess.run([str(colab_bin), "sessions"], capture_output=True, text=True, timeout=25)
-            s_out = s_proc.stdout + "\n" + s_proc.stderr
-            for line in s_out.splitlines():
-                line = line.strip()
-                if line.startswith("[") and "Hardware:" in line:
-                    m = re.match(r"\[([^\]]+)\]\s+(\S+)\s+\|\s+Hardware:\s*([^|]+)\|\s+Shape:\s*([^|]+)\|\s+Variant:\s*(\S+)", line)
-                    if m:
-                        active_sessions.append(
-                            {
-                                "alias": m.group(1).strip(),
-                                "endpoint": m.group(2).strip(),
-                                "hardware": m.group(3).strip(),
-                                "shape": m.group(4).strip(),
-                                "variant": m.group(5).strip(),
-                            }
-                        )
-        except Exception:
-            pass
-
-    # Detect which Google account is authenticated in colab ADC/oauth
-    adc_email = "shishyan@gmail.com (Primary Colab CLI)"
     for acct in KNOWN_GOOGLE_ACCOUNTS:
-        is_primary_colab = acct["name"] == "shishyan"
+        nm = acct["name"]
+        adc_file = accounts_dir / f"{nm}_adc.json"
+        sess_cfg = accounts_dir / f"{nm}_sessions.json"
+        cap = slot_caps.get(nm, 1)
+        is_linked = colab_bin.exists() and adc_file.exists()
+        acct_bal = None
+        acct_rate = None
+        acct_act = 0
+
+        if is_linked:
+            total_max_slots += cap
+            env = os.environ.copy()
+            env["GOOGLE_APPLICATION_CREDENTIALS"] = str(adc_file)
+            try:
+                u_proc = subprocess.run(
+                    [str(colab_bin), "--auth", "adc", "--config", str(sess_cfg), "usage"],
+                    env=env, capture_output=True, text=True, timeout=25,
+                )
+                u_out = (u_proc.stdout or "") + "\n" + (u_proc.stderr or "")
+                m_bal = re.search(r"Current balance:\s*([\d.]+)", u_out)
+                m_rate = re.search(r"Usage rate:\s*([\d.]+)/hr", u_out)
+                m_act = re.search(r"Active assignments:\s*(\d+)", u_out)
+                if m_bal:
+                    acct_bal = float(m_bal.group(1))
+                    total_balance += acct_bal
+                if m_rate:
+                    acct_rate = float(m_rate.group(1))
+                    total_usage_rate += acct_rate
+                if m_act:
+                    acct_act = int(m_act.group(1))
+                    total_active_assignments += acct_act
+            except Exception:
+                pass
+
+            try:
+                s_proc = subprocess.run(
+                    [str(colab_bin), "--auth", "adc", "--config", str(sess_cfg), "sessions"],
+                    env=env, capture_output=True, text=True, timeout=25,
+                )
+                s_out = (s_proc.stdout or "") + "\n" + (s_proc.stderr or "")
+                for line in s_out.splitlines():
+                    line = line.strip()
+                    if line.startswith("[") and "Hardware:" in line:
+                        m = re.match(r"\[([^\]]+)\]\s+(\S+)\s+\|\s+Hardware:\s*([^|]+)\|\s+Shape:\s*([^|]+)\|\s+Variant:\s*(\S+)", line)
+                        if m:
+                            active_sessions.append(
+                                {
+                                    "account": nm,
+                                    "alias": f"{nm}:{m.group(1).strip()}",
+                                    "endpoint": m.group(2).strip(),
+                                    "hardware": m.group(3).strip(),
+                                    "shape": m.group(4).strip(),
+                                    "variant": m.group(5).strip(),
+                                }
+                            )
+            except Exception:
+                pass
+
         accounts.append(
             {
-                "name": acct["name"],
+                "name": nm,
                 "email": acct["email"],
                 "role": acct["role"],
-                "colab_configured": is_primary_colab,
-                "compute_units": balance if is_primary_colab else None,
-                "usage_rate_per_hr": usage_rate if is_primary_colab else None,
-                "active_gpus": active_assignments if is_primary_colab else 0,
-                "status": "active" if (is_primary_colab and active_assignments > 0) else ("ready" if is_primary_colab else "not_linked_to_cli"),
+                "colab_configured": is_linked,
+                "max_concurrent_slots": cap if is_linked else 0,
+                "compute_units": round(acct_bal, 2) if acct_bal is not None else None,
+                "usage_rate_per_hr": round(acct_rate, 2) if acct_rate is not None else None,
+                "active_gpus": acct_act,
+                "status": "active" if (is_linked and acct_act > 0) else ("ready" if is_linked else "not_linked_to_cli"),
             }
         )
 
-    est_hours = round(balance / usage_rate, 1) if (balance and usage_rate and usage_rate > 0) else None
+    balance = round(total_balance, 2)
+    usage_rate = round(total_usage_rate, 2)
+    est_hours = round(balance / usage_rate, 1) if (balance and usage_rate > 0) else None
     return {
-        "primary_account": adc_email,
+        "primary_account": f"7-Account Pool ({total_active_assignments}/{total_max_slots or 15} VMs active)",
+        "max_concurrent_slots": total_max_slots or 15,
         "compute_units_balance": balance,
         "usage_rate_per_hr": usage_rate,
         "est_hours_remaining": est_hours,
-        "active_assignments": active_assignments,
+        "active_assignments": total_active_assignments,
         "active_sessions": active_sessions,
         "accounts": accounts,
-        "status": "active" if active_assignments > 0 else "idle",
+        "status": "active" if total_active_assignments > 0 else "idle",
     }
 
 
 WORKSPACE_ACCOUNT_PLANS: dict[str, dict[str, Any]] = {
     "shishyan": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500},
     "nagaraj957": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500},
-    "sashanaga": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "weekly_credit_budget": 250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 1950},
+    "sashanaga": {"plan": "Ultra", "plan_label": "Ultra (₹6,500)", "monthly_credits": 25000, "weekly_credit_budget": 6250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 6500},
     "gurukuladesam": {"plan": "Pro", "plan_label": "Pro", "monthly_credits": 1000, "weekly_credit_budget": 250, "veo_weekly_limit": 20, "antigravity_reset": "5h rolling", "price_inr": 1950},
     "influenzian": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
     "karmicgenie": {"plan": "Free", "plan_label": "Free", "monthly_credits": 100, "weekly_credit_budget": 25, "veo_weekly_limit": 5, "antigravity_reset": "Weekly (7d)", "price_inr": 0},
@@ -825,6 +883,16 @@ def collect_gemini_weekly_telemetry() -> dict[str, Any]:
 
     agy_usage_map: dict[str, Any] = {}
     agy_usage_path = Path.home() / ".gemini" / "antigravity_usage.json"
+    # Auto-probe running Antigravity Language Server so weekly & 5h percentages stay live without manual entry
+    try:
+        from ai_quota_guardian import probe_live_antigravity_quota, snapshot_active_agy_profile, update_agy_usage_ledger
+
+        live_agy = probe_live_antigravity_quota()
+        if live_agy:
+            update_agy_usage_ledger(live_agy)
+            snapshot_active_agy_profile(live_quota=live_agy)
+    except Exception:
+        pass
     if agy_usage_path.exists():
         try:
             agy_usage_map = json.loads(agy_usage_path.read_text(encoding="utf-8"))
@@ -1111,7 +1179,8 @@ def collect_gemini_usage(
             "veo_status": veo_status,
             "agy_weekly_pct_left": agy_ov.get("agy_weekly_pct_left"),
             "agy_5h_pct_left": agy_ov.get("agy_5h_pct_left"),
-            "agy_weekly_reset_ms": agy_ov.get("agy_weekly_reset_ms") or weekly_tel["weekly_reset_epoch_ms"],
+            "agy_weekly_reset_ms": agy_ov.get("agy_weekly_reset_ms"),
+            "agy_synced_at_ist": agy_ov.get("synced_at_ist"),
             "agy_5h_reset_ms": agy_ov.get("agy_5h_reset_ms"),
             "weekly_reset_ist": weekly_tel["weekly_reset_ist"],
             "weekly_reset_epoch_ms": weekly_tel["weekly_reset_epoch_ms"],
