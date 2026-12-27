@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at_ist": "2026-12-27 18:08:00 IST",
-  "generated_at_utc": "2026-12-27T12:38:00Z",
+  "generated_at_ist": "2026-12-27 19:07:27 IST",
+  "generated_at_utc": "2026-12-27T13:37:27Z",
   "agent_routing": {
     "auto_failover": true,
     "visual_cli_profile": "sashanaga",
@@ -21,7 +21,7 @@
     "autonomy_stages": [
       {
         "stage": "AI Reasoning & Quotas",
-        "active_account": "5/7 linked",
+        "active_account": "6/7 linked",
         "status": "ready",
         "detail": "API ok · 3 web video ready"
       },
@@ -39,9 +39,9 @@
       },
       {
         "stage": "GPU Render Compute",
-        "active_account": "7-Account Pool (1/15 VMs active)",
+        "active_account": "7-Account Pool (5/15 VMs active)",
         "status": "ready",
-        "detail": "4117.71 CU · 1 active GPUs"
+        "detail": "4113.19 CU · 5 active GPUs"
       },
       {
         "stage": "Channel Publishing",
@@ -157,17 +157,17 @@
         "cli_profile": "gurukuladesam",
         "email": "gurukuladesam@gmail.com",
         "is_default": false,
-        "authenticated": false,
+        "authenticated": true,
         "credits": 50,
-        "credits_cached": true,
-        "credits_synced_ist": "2026-12-27 17:35:33 IST",
+        "credits_cached": false,
+        "credits_synced_ist": "2026-12-27 19:05:17 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
         "sku": null,
-        "status": "error",
-        "error": "Timed out reading profile gurukuladesam",
-        "error_type": "TimeoutError"
+        "status": "ok",
+        "error": null,
+        "error_type": null
       },
       {
         "profile": "shishyan",
@@ -177,7 +177,7 @@
         "authenticated": true,
         "credits": 51,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-27 18:06:13 IST",
+        "credits_synced_ist": "2026-12-27 19:05:28 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -194,7 +194,7 @@
         "authenticated": true,
         "credits": 70,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-27 18:06:22 IST",
+        "credits_synced_ist": "2026-12-27 19:05:39 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -211,7 +211,7 @@
         "authenticated": true,
         "credits": 51,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-27 18:06:31 IST",
+        "credits_synced_ist": "2026-12-27 19:05:50 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -228,7 +228,7 @@
         "authenticated": true,
         "credits": 54,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-27 18:06:40 IST",
+        "credits_synced_ist": "2026-12-27 19:06:01 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -262,7 +262,7 @@
         "authenticated": true,
         "credits": 51,
         "credits_cached": false,
-        "credits_synced_ist": "2026-12-27 18:07:28 IST",
+        "credits_synced_ist": "2026-12-27 19:06:53 IST",
         "subscription_credits": null,
         "user_paygate_tier": null,
         "service_tier": null,
@@ -277,7 +277,7 @@
     "google_flow_audio_pool": {
       "provider": "Google Flow (flow.google.com)",
       "shared_credits": 1128,
-      "active_profiles": 5,
+      "active_profiles": 6,
       "total_profiles": 7,
       "note": "Google Flow Music & Sound share the Flow account credit pool."
     },
@@ -325,7 +325,7 @@
         "monthly_flow_credits": 1000,
         "chrome_profile": "Profile 7",
         "live_flow_credits": 50,
-        "gflow_status": "error"
+        "gflow_status": "ok"
       },
       {
         "account": "shishyan",
@@ -513,7 +513,7 @@
       {
         "name": "token_472322435541",
         "has_refresh_token": true,
-        "expiry": "2026-12-26T08:12:33.003319Z",
+        "expiry": "2026-12-27T14:08:19.557290Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -527,7 +527,7 @@
       {
         "name": "token_gkd_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-26T08:12:32.188389Z",
+        "expiry": "2026-12-27T14:08:20.568417Z",
         "scopes_count": 1,
         "status": "configured"
       },
@@ -541,14 +541,14 @@
       {
         "name": "token_gurukulaaram",
         "has_refresh_token": true,
-        "expiry": "2026-12-27T09:05:55.198382Z",
+        "expiry": "2026-12-27T14:08:21.380575Z",
         "scopes_count": 2,
         "status": "configured"
       },
       {
         "name": "token_gurukulaaram_839236964216",
         "has_refresh_token": true,
-        "expiry": "2026-12-27T09:04:23.983563Z",
+        "expiry": "2026-12-27T14:08:22.001170Z",
         "scopes_count": 2,
         "status": "configured"
       },
@@ -604,14 +604,14 @@
       {
         "name": "token_isaanway",
         "has_refresh_token": true,
-        "expiry": "2026-12-27T12:10:01.515353Z",
+        "expiry": "2026-12-27T14:08:24.452260Z",
         "scopes_count": 3,
         "status": "configured"
       },
       {
         "name": "token_karmicgenie",
         "has_refresh_token": true,
-        "expiry": "2026-12-27T09:15:34.566510Z",
+        "expiry": "2026-12-27T14:08:24.943015Z",
         "scopes_count": 3,
         "status": "configured"
       },
@@ -633,26 +633,58 @@
     "google_drive": {
       "status": "ok",
       "total_bytes": 21990232555520,
-      "used_bytes": 2220653685650,
-      "free_bytes": 19594200843883,
-      "trashed_bytes": 76079357346,
+      "used_bytes": 2221696247749,
+      "free_bytes": 19593158281784,
+      "trashed_bytes": 76094427165,
       "used_pct": 10.1
     },
     "google_colab": {
-      "primary_account": "7-Account Pool (1/15 VMs active)",
+      "primary_account": "7-Account Pool (5/15 VMs active)",
       "max_concurrent_slots": 15,
-      "compute_units_balance": 4117.71,
-      "usage_rate_per_hr": 0.26,
-      "est_hours_remaining": 15837.3,
-      "active_assignments": 1,
+      "compute_units_balance": 4113.19,
+      "usage_rate_per_hr": 2.36,
+      "est_hours_remaining": 1742.9,
+      "active_assignments": 5,
       "active_sessions": [
         {
-          "account": "nagaraj957",
-          "alias": "nagaraj957:b2e7e5",
-          "endpoint": "m-hm-usc1f0-25easyuull7qw",
+          "account": "shishyan",
+          "alias": "shishyan:26cb8d",
+          "endpoint": "m-hm-ase1a0-2ahhd1f3znfuj",
           "hardware": "CPU",
           "shape": "High-RAM",
           "variant": "DEFAULT"
+        },
+        {
+          "account": "sashanaga",
+          "alias": "sashanaga:b6363a",
+          "endpoint": "m-hm-ase1a0-21089adxgbzx4",
+          "hardware": "CPU",
+          "shape": "High-RAM",
+          "variant": "DEFAULT"
+        },
+        {
+          "account": "nagaraj957",
+          "alias": "nagaraj957:4e860a",
+          "endpoint": "m-hm-ase1a0-1n94i8ta7or78",
+          "hardware": "CPU",
+          "shape": "High-RAM",
+          "variant": "DEFAULT"
+        },
+        {
+          "account": "nagaraj957",
+          "alias": "nagaraj957:02b432",
+          "endpoint": "m-hm-ase1a0-2krnu7cuvltzz",
+          "hardware": "CPU",
+          "shape": "High-RAM",
+          "variant": "DEFAULT"
+        },
+        {
+          "account": "influenzian",
+          "alias": "influenzian:3976d4",
+          "endpoint": "gpu-t4-s-usw1b1-3102z1u746dpt",
+          "hardware": "T4",
+          "shape": "Standard",
+          "variant": "GPU"
         }
       ],
       "accounts": [
@@ -662,7 +694,7 @@
           "role": "Flagship / Guru Kula Desam",
           "colab_configured": true,
           "max_concurrent_slots": 3,
-          "compute_units": 986.42,
+          "compute_units": 985.77,
           "usage_rate_per_hr": 0.0,
           "active_gpus": 0,
           "status": "ready"
@@ -673,10 +705,10 @@
           "role": "Primary Personal / GitHub / Drive",
           "colab_configured": true,
           "max_concurrent_slots": 3,
-          "compute_units": 876.15,
-          "usage_rate_per_hr": 0.0,
-          "active_gpus": 0,
-          "status": "ready"
+          "compute_units": 875.03,
+          "usage_rate_per_hr": 0.26,
+          "active_gpus": 1,
+          "status": "active"
         },
         {
           "name": "sashanaga",
@@ -684,10 +716,10 @@
           "role": "Flow Default / Production",
           "colab_configured": true,
           "max_concurrent_slots": 3,
-          "compute_units": 1023.87,
-          "usage_rate_per_hr": 0.0,
-          "active_gpus": 0,
-          "status": "ready"
+          "compute_units": 1023.31,
+          "usage_rate_per_hr": 0.26,
+          "active_gpus": 1,
+          "status": "active"
         },
         {
           "name": "nagaraj957",
@@ -695,9 +727,9 @@
           "role": "Google Flow / Secondary",
           "colab_configured": true,
           "max_concurrent_slots": 3,
-          "compute_units": 917.03,
-          "usage_rate_per_hr": 0.26,
-          "active_gpus": 1,
+          "compute_units": 916.1,
+          "usage_rate_per_hr": 0.52,
+          "active_gpus": 2,
           "status": "active"
         },
         {
@@ -706,10 +738,10 @@
           "role": "Influenzian Channel & Studio",
           "colab_configured": true,
           "max_concurrent_slots": 1,
-          "compute_units": 153.29,
-          "usage_rate_per_hr": 0.0,
-          "active_gpus": 0,
-          "status": "ready"
+          "compute_units": 152.8,
+          "usage_rate_per_hr": 1.32,
+          "active_gpus": 1,
+          "status": "active"
         },
         {
           "name": "karmicgenie",
@@ -717,7 +749,7 @@
           "role": "Karmic Genie Show",
           "colab_configured": true,
           "max_concurrent_slots": 1,
-          "compute_units": 160.95,
+          "compute_units": 160.18,
           "usage_rate_per_hr": 0.0,
           "active_gpus": 0,
           "status": "ready"
@@ -740,7 +772,7 @@
       "status": "ok",
       "http_status": 200,
       "key_tail": "...sSLg",
-      "latency_ms": 378,
+      "latency_ms": 222,
       "weekly_reset_ist": "2026-12-28 00:00 IST",
       "weekly_reset_epoch_ms": 1798396200000,
       "weekly_summary": {
@@ -804,12 +836,12 @@
           "chrome_profile_dir": "Profile 7",
           "monthly_credits": 1000,
           "remaining_credits": 50,
-          "credits_cached": true,
-          "credits_synced_ist": "2026-12-27 17:35:33 IST",
+          "credits_cached": false,
+          "credits_synced_ist": "2026-12-27 19:05:17 IST",
           "used_credits": 950,
           "used_pct": 95.0,
-          "authenticated": false,
-          "status": "error",
+          "authenticated": true,
+          "status": "ok",
           "sku": null,
           "weekly": {
             "week_id": "2026-W52",
@@ -855,7 +887,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 51,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-27 18:06:13 IST",
+          "credits_synced_ist": "2026-12-27 19:05:28 IST",
           "used_credits": 24949,
           "used_pct": 99.8,
           "authenticated": true,
@@ -904,7 +936,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 70,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-27 18:06:22 IST",
+          "credits_synced_ist": "2026-12-27 19:05:39 IST",
           "used_credits": 24930,
           "used_pct": 99.7,
           "authenticated": true,
@@ -956,7 +988,7 @@
           "monthly_credits": 25000,
           "remaining_credits": 51,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-27 18:06:31 IST",
+          "credits_synced_ist": "2026-12-27 19:05:50 IST",
           "used_credits": 24949,
           "used_pct": 99.8,
           "authenticated": true,
@@ -986,10 +1018,10 @@
             "veo_weekly_remaining": 20,
             "veo_weekly_pct": 0.0,
             "veo_status": "signed_out",
-            "agy_weekly_pct_left": 37.0,
-            "agy_5h_pct_left": 85.9,
+            "agy_weekly_pct_left": 32.7,
+            "agy_5h_pct_left": 68.9,
             "agy_weekly_reset_ms": 1798443395000,
-            "agy_synced_at_ist": "2026-12-27 18:07:29 IST",
+            "agy_synced_at_ist": "2026-12-27 19:06:54 IST",
             "agy_5h_reset_ms": 1798386556000,
             "weekly_reset_ist": "2026-12-28 00:00 IST",
             "weekly_reset_epoch_ms": 1798396200000
@@ -1007,7 +1039,7 @@
           "monthly_credits": 100,
           "remaining_credits": 54,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-27 18:06:40 IST",
+          "credits_synced_ist": "2026-12-27 19:06:01 IST",
           "used_credits": 46,
           "used_pct": 46.0,
           "authenticated": true,
@@ -1107,7 +1139,7 @@
           "monthly_credits": 100,
           "remaining_credits": 51,
           "credits_cached": false,
-          "credits_synced_ist": "2026-12-27 18:07:28 IST",
+          "credits_synced_ist": "2026-12-27 19:06:53 IST",
           "used_credits": 49,
           "used_pct": 49.0,
           "authenticated": true,
@@ -1153,7 +1185,7 @@
           "key_tail": "...sSLg",
           "status": "ok",
           "http_status": 200,
-          "latency_ms": 378,
+          "latency_ms": 222,
           "models_count": 75
         }
       ],
